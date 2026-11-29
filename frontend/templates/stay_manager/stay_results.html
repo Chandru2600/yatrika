@@ -215,11 +215,14 @@
                         onclick="event.stopPropagation(); openStayMapById(this.closest('.stay-grid-card').dataset.id)">
                   <i class="bi bi-map-fill"></i><span>Map</span>
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2 rounded-pill text-nowrap"
-                        style="font-size:0.74rem; font-weight:600;"
-                        onclick="event.stopPropagation(); selectStayById(this.closest('.stay-grid-card').dataset.id)">
-                  Select →
-                </button>
+                <a href="https://www.google.com/maps/search/?api=1&query={{ s.lat }},{{ s.lon }}"
+                   target="_blank" rel="noopener noreferrer"
+                   class="btn btn-sm btn-outline-secondary py-1 px-2 rounded-pill d-inline-flex align-items-center gap-1 text-nowrap"
+                   style="font-size:0.74rem; font-weight:600;"
+                   title="Open exact location on Google Maps"
+                   onclick="event.stopPropagation();">
+                  <i class="bi bi-geo-alt-fill text-danger"></i><span>GMap</span>
+                </a>
               </div>
             </div>
           </div>

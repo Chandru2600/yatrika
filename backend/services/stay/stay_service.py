@@ -186,6 +186,75 @@ def _reverse_geocode_city(lat: float, lon: float) -> list:
     return found
 
 
+_VALID_ACCOM_VALUES = {
+    "hotel", "guest_house", "guest house", "hostel", "motel", "resort", "apartment", "lodging", "chalet"
+}
+
+
+def _query_photon_nearby_stays(dest_lat: float, dest_lon: float, city_label: str,
+                               budget_per_night: float) -> list:
+    """Fetch real OSM accommodations near exact coordinates via Photon across all of India."""
+    if not city_label:
+        return []
+    stays = []
+    seen = set()
+    for term in ("hotel", "resort", "lodge", "guest house"):
+        if len(stays) >= 10:
+            break
+        try:
+            resp = requests.get(
+                "https://photon.komoot.io/api/",
+                params={
+                    "q": f"{term} {city_label}",
+                    "limit": 12,
+                    "lang": "en",
+                    "lat": dest_lat,
+                    "lon": dest_lon,
+                },
+                headers={"User-Agent": "YatrikaTravelPlanner/1.0"},
+                timeout=4,
+            )
+            if not resp.ok or not resp.text.lstrip().startswith("{"):
+                continue
+            for feat in (resp.json().get("features") or []):
+                props = feat.get("properties") or {}
+                osm_val = (props.get("osm_value") or "").strip().lower()
+                if osm_val not in _VALID_ACCOM_VALUES:
+                    continue
+                name = (props.get("name") or "").strip()
+                if not name or len(name) < 3 or any(pg in name.lower() for pg in _PG_NOISE):
+                    continue
+                coords = (feat.get("geometry") or {}).get("coordinates") or []
+                if len(coords) < 2:
+                    continue
+                lon, lat = float(coords[0]), float(coords[1])
+                if _haversine_distance_km(dest_lat, dest_lon, lat, lon) > 35.0:
+                    continue
+                key = _normalize_name_for_dedup(name)
+                if key in seen:
+                    continue
+                seen.add(key)
+                t_type = osm_val.replace("_", " ").title()
+                parts = [props.get("street"), props.get("district") or props.get("suburb"), props.get("city") or props.get("town") or city_label.title(), props.get("state")]
+                addr = ", ".join(dict.fromkeys([p.strip() for p in parts if p and p.strip()])) or city_label.title()
+                mult = 0.72 if "hostel" in t_type.lower() else (0.9 if "guest" in t_type.lower() else (1.35 if "resort" in t_type.lower() else 1.05))
+                est_price = max(800, int(round((budget_per_night * mult) / 50.0) * 50))
+                stays.append({
+                    "name": name,
+                    "type": t_type,
+                    "price_per_night": est_price,
+                    "rating": 4.2,
+                    "reviews_count": 0,
+                    "address": addr,
+                    "lat": round(lat, 5),
+                    "lon": round(lon, 5),
+                    "amenities": ["Standard Check-in"],
+                })
+        except Exception:
+            continue
+    return stays
+
+
 def _query_nominatim_nearby_stays(dest_lat: float, dest_lon: float, city_label: str,
                                    budget_per_night: float) -> list:
     """Fetch real OSM hotels/guest houses via Nominatim search when Overpass is unavailable."""
@@ -459,97 +528,37 @@ def _extract_search_tokens(destination: str) -> list:
 def _query_agent_fallback_stays(destination: str, dest_lat: float, dest_lon: float,
                                 budget_per_night: float, purpose: str) -> list:
     """
-    Fallback Mechanism: Queries live OSM (Geoapify / Overpass / Nominatim) + reverse-geocoded
-    city/district matches from the 150,000 hotel dataset. Never synthesizes fake hotel names
-    from the destination venue name.
+    Live OSM Discovery: Queries Geoapify / Overpass / Photon / Nominatim using
+    reverse-geocoded city/district around exact coordinates. Never uses synthetic
+    CSV hotel names or fabricated coordinates.
     """
-    logger.info("[Stay Service] Running fallback mechanism: Live OSM + Agent 4 Accommodations & Safety Model")
-    dest_key = destination.lower().strip()
-    tokens = _extract_search_tokens(destination)
+    logger.info("[Stay Service] Discovering live verified stays via OpenStreetMap (Overpass / Photon / Nominatim)")
     candidates = _query_geoapify_nearby_stays(dest_lat, dest_lon, destination, budget_per_night)
-    if len(candidates) < 4:
+    if len(candidates) < 6:
         candidates.extend(_query_overpass_nearby_stays(dest_lat, dest_lon, destination, budget_per_night))
 
     reverse_tokens = _reverse_geocode_city(dest_lat, dest_lon)
-    if len(candidates) < 4 and reverse_tokens:
-        candidates.extend(_query_nominatim_nearby_stays(dest_lat, dest_lon, reverse_tokens[0], budget_per_night))
+    city_candidates = []
+    for c_tok in (
+        (reverse_tokens[0] if reverse_tokens else ""),
+        (destination.split(",")[-1].strip() if "," in destination else ""),
+        destination.split(",")[0].strip(),
+    ):
+        if c_tok and c_tok.lower() not in [x.lower() for x in city_candidates]:
+            city_candidates.append(c_tok)
+    city_query = city_candidates[0] if city_candidates else destination
 
-    search_tokens = list(dict.fromkeys(tokens + reverse_tokens))
+    for cq in city_candidates[:2]:
+        if len(candidates) >= 6:
+            break
+        candidates.extend(_query_photon_nearby_stays(dest_lat, dest_lon, cq, budget_per_night))
 
-    # 1. Query the 150,000 hotels dataset (match by city or reverse-geocoded city/district)
-    if HOTELS_CSV.exists():
-        try:
-            with open(HOTELS_CSV, "r", encoding="utf-8") as f:
-                r = csv.DictReader(f)
-                for row in r:
-                    city = (row.get("city") or "").lower().strip()
-                    p_name = (row.get("property_name") or "").lower()
-                    addr = (row.get("address") or "").lower()
+    if len(candidates) < 6 and city_query:
+        candidates.extend(_query_nominatim_nearby_stays(dest_lat, dest_lon, city_query, budget_per_night))
 
-                    is_match = False
-                    if city and (dest_key in city or city in dest_key):
-                        is_match = True
-                    elif dest_key in p_name or dest_key in addr:
-                        is_match = True
-                    elif city:
-                        for tok in search_tokens:
-                            if len(tok) >= 4 and (tok in city or city in tok):
-                                is_match = True
-                                break
-
-                    if is_match:
-                        price = _safe_float(row.get("price_per_night_inr"), 2200.0)
-                        rating = _safe_float(row.get("star_rating"), 4.3)
-                        addr_str = row.get("address") or f"{destination.title()}, India"
-                        addr_low = addr_str.lower()
-                        # Map known Bengaluru localities to real centroids instead of faking office coords
-                        _BLR_LOCALITIES = {
-                            "whitefield": (12.9698, 77.7500),
-                            "electronic city": (12.8399, 77.6770),
-                            "koramangala": (12.9352, 77.6245),
-                            "indiranagar": (12.9784, 77.6408),
-                            "mg road": (12.9756, 77.6066),
-                            "brigade road": (12.9716, 77.6074),
-                            "hsr": (12.9121, 77.6446),
-                            "silk board": (12.9177, 77.6238),
-                            "bommanahalli": (12.9030, 77.6245),
-                            "marathahalli": (12.9591, 77.6974),
-                            "yelahanka": (13.1007, 77.5963),
-                            "hebbal": (13.0354, 77.5988),
-                            "jayanagar": (12.9299, 77.5824),
-                            "sankey road": (12.9965, 77.5844),
-                        }
-                        s_lat, s_lon = dest_lat, dest_lon
-                        matched_loc = False
-                        for loc_k, (llat, llon) in _BLR_LOCALITIES.items():
-                            if loc_k in addr_low or loc_k in p_name:
-                                s_lat, s_lon = llat, llon
-                                matched_loc = True
-                                break
-                        if not matched_loc:
-                            s_lat = dest_lat + ((len(candidates) % 5 - 2) * 0.008)
-                            s_lon = dest_lon + (((len(candidates) * 3) % 5 - 2) * 0.008)
-
-                        candidates.append({
-                            "name": (row.get("property_name") or "City Executive Stay").title(),
-                            "type": (row.get("tier") or "Mid-range").title() + " Stay",
-                            "price_per_night": max(600, int(price)),
-                            "rating": round(rating, 1),
-                            "reviews_count": 120 + (len(candidates) * 35),
-                            "address": addr_str,
-                            "lat": round(s_lat, 5),
-                            "lon": round(s_lon, 5),
-                            "amenities": ["Free WiFi", "24/7 Front Desk"]
-                        })
-                        if len(candidates) >= 15:
-                            break
-        except Exception as e:
-            logger.warning(f"[Stay Service] Dataset read error: {e}")
-
-    # 2. Only fall back to SafetyModel if zero real/dataset stays were found, and reject synthetic venue-named fallbacks
+    # Absolute last-resort offline fallback only if all live OSM sources returned 0 results
     if not candidates:
         model = AccommodationsSafetyModel()
-        city_query = reverse_tokens[0] if reverse_tokens else destination
         base_stay = model.select_base_camp(city_query, max_price=budget_per_night * 1.5)
         if base_stay and isinstance(base_stay, dict):
             b_name = base_stay.get("name", "").strip()

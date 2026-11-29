@@ -613,10 +613,9 @@ function openStayDetailPanel(stayId) {
   const nights = Math.max(1, parseInt(currentStayData?.days || 3));
   const pppd = s.price_per_person_day || Math.round((s.price_per_night || 2500) / trav);
   const gmapsQuery = encodeURIComponent(`${s.name}, ${s.address || ''}`);
-  const gmapsUrl = (s.lat && s.lon)
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.name)}&query_place_id=&center=${s.lat},${s.lon}`
+  const gmapsDirectUrl = (s.lat && s.lon)
+    ? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}`
     : `https://www.google.com/maps/search/?api=1&query=${gmapsQuery}`;
-  const gmapsDirectUrl = `https://www.google.com/maps/search/?api=1&query=${gmapsQuery}`;
 
   const allFacs = new Set([...(s.amenities || [])]);
   (s.facilities || []).forEach(f => {
