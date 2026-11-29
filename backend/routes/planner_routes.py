@@ -1538,36 +1538,113 @@ def osrm_proxy():
 
 
 
+_GEOCODE_CACHE = {}
+_GEOCODE_CACHE_TTL = 600
+
+
 @planner_bp.route("/api/geocode")
 def geocode_proxy():
     """
-    Proxy for Nominatim geocoding API.
-    Browsers cannot set the User-Agent header required by Nominatim's
-    usage policy, so all geocoding requests are routed through here.
+    Fast Google-Maps-style place autocomplete proxy combining Photon (typeahead OSM)
+    and Nominatim with in-memory caching and India geographic bias.
     """
+    import time
     import requests as req
+
     q            = request.args.get("q", "").strip()
-    limit        = request.args.get("limit", "8")
+    limit        = min(12, max(1, int(request.args.get("limit", "8") or 8)))
     countrycodes = request.args.get("countrycodes", "in").strip()
-    if not q:
+    if not q or len(q) < 2:
         return jsonify([])
-    url = (
-        "https://nominatim.openstreetmap.org/search"
-        f"?q={req.utils.quote(q)}&format=json&limit={limit}&addressdetails=1"
-        + (f"&countrycodes={req.utils.quote(countrycodes)}" if countrycodes else "")
-    )
+
+    cache_key = (q.lower(), limit, countrycodes.lower())
+    cached = _GEOCODE_CACHE.get(cache_key)
+    if cached and (time.time() - cached[0]) < _GEOCODE_CACHE_TTL:
+        return jsonify(cached[1])
+
+    results = []
+    seen = set()
+
+    def _add_result(display_name, lat, lon, place_type="place"):
+        if not display_name or lat is None or lon is None:
+            return
+        dedup_key = (display_name.split(",")[0].strip().lower(), round(float(lat), 2), round(float(lon), 2))
+        if dedup_key in seen:
+            return
+        seen.add(dedup_key)
+        results.append({
+            "display_name": display_name,
+            "lat": str(lat),
+            "lon": str(lon),
+            "type": place_type,
+        })
+
+    # 1. Photon API (fast prefix/typeahead autocomplete on OpenStreetMap)
     try:
-        resp = req.get(
-            url,
-            headers={
-                "User-Agent": "TravelPlannerAgent/1.0 (ibm-project)",
-                "Accept-Language": "en",
-            },
-            timeout=10,
+        photon_params = {
+            "q": q,
+            "limit": limit,
+            "lang": "en",
+            "lat": 20.5937,
+            "lon": 78.9629,
+        }
+        p_resp = req.get(
+            "https://photon.komoot.io/api/",
+            params=photon_params,
+            headers={"User-Agent": "TravelPlannerAgent/1.0 (ibm-project)"},
+            timeout=4,
         )
-        return jsonify(resp.json() if resp.ok else [])
+        if p_resp.ok and p_resp.text.lstrip().startswith("{"):
+            for feat in (p_resp.json().get("features") or []):
+                props = feat.get("properties") or {}
+                coords = (feat.get("geometry") or {}).get("coordinates") or []
+                if len(coords) < 2:
+                    continue
+                if countrycodes and (props.get("countrycode") or "").lower() not in ("", countrycodes.lower()):
+                    continue
+                parts = [
+                    props.get("name"),
+                    props.get("street"),
+                    props.get("district") or props.get("suburb"),
+                    props.get("city") or props.get("town") or props.get("village"),
+                    props.get("state"),
+                    props.get("country"),
+                ]
+                disp = ", ".join(dict.fromkeys([p.strip() for p in parts if p and p.strip()]))
+                _add_result(disp, coords[1], coords[0], props.get("osm_value") or "place")
     except Exception:
-        return jsonify([])
+        pass
+
+    # 2. Nominatim fallback/enrichment when Photon returns fewer than `limit`
+    if len(results) < limit:
+        url = (
+            "https://nominatim.openstreetmap.org/search"
+            f"?q={req.utils.quote(q)}&format=json&limit={limit}&addressdetails=1"
+            + (f"&countrycodes={req.utils.quote(countrycodes)}" if countrycodes else "")
+        )
+        try:
+            resp = req.get(
+                url,
+                headers={
+                    "User-Agent": "TravelPlannerAgent/1.0 (ibm-project)",
+                    "Accept-Language": "en",
+                },
+                timeout=5,
+            )
+            if resp.ok:
+                for item in (resp.json() or []):
+                    _add_result(
+                        item.get("display_name", ""),
+                        item.get("lat"),
+                        item.get("lon"),
+                        item.get("type") or "place",
+                    )
+        except Exception:
+            pass
+
+    final = results[:limit]
+    _GEOCODE_CACHE[cache_key] = (time.time(), final)
+    return jsonify(final)
 
 
 # List of Overpass mirrors to try in order

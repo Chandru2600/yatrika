@@ -267,6 +267,33 @@
     }
 
     handleKeyDown(e) {
+      if (e.key === 'Enter') {
+        // Never submit the parent form when pressing Enter inside the place search box
+        e.preventDefault();
+        e.stopPropagation();
+
+        if (this.dropdown.classList.contains('d-none')) {
+          const q = (this.input.value || '').trim();
+          if (q.length >= 2) {
+            this.openDropdown();
+            this.triggerGeocoding(q, true);
+          }
+          return;
+        }
+
+        const items = this.dropdown.querySelectorAll('.rec-item:not(.rec-loading-row)');
+        if (items.length > 0) {
+          const targetIdx = (this.selectedIndex >= 0 && this.selectedIndex < items.length) ? this.selectedIndex : 0;
+          items[targetIdx].click();
+        } else {
+          const q = (this.input.value || '').trim();
+          if (q.length >= 2) {
+            this.triggerGeocoding(q, true);
+          }
+        }
+        return;
+      }
+
       if (this.dropdown.classList.contains('d-none')) {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           this.openDropdown();
@@ -286,11 +313,6 @@
         e.preventDefault();
         this.selectedIndex = (this.selectedIndex - 1 + items.length) % items.length;
         this.highlightSelectedItem(items);
-      } else if (e.key === 'Enter') {
-        if (this.selectedIndex >= 0 && this.selectedIndex < items.length) {
-          e.preventDefault();
-          items[this.selectedIndex].click();
-        }
       } else if (e.key === 'Escape') {
         this.closeDropdown();
       }
@@ -392,10 +414,10 @@
         });
       } else {
         html += `
-          <div class="p-3 text-center text-muted small">
+          <div class="p-3 text-center text-muted small" id="geoLoadingHint">
             <i class="bi bi-geo-alt fs-4 d-block mb-1 text-turquoise"></i>
-            No pre-saved destination found for <strong>"${escapeHTML(query)}"</strong>.
-            <div class="mt-1 extra-small text-secondary">Searching global OpenStreetMap network...</div>
+            Finding places matching <strong>"${escapeHTML(query)}"</strong>...
+            <div class="mt-1 extra-small text-secondary">Searching OpenStreetMap &amp; local landmarks...</div>
           </div>
         `;
       }
@@ -493,9 +515,9 @@
         });
       } else {
         html += `
-          <div class="p-3 text-center text-muted small">
-            No major hub found for <strong>"${escapeHTML(query)}"</strong>.
-            <div class="mt-1 extra-small text-secondary">Searching global OpenStreetMap network...</div>
+          <div class="p-3 text-center text-muted small" id="geoLoadingHint">
+            Finding hubs matching <strong>"${escapeHTML(query)}"</strong>...
+            <div class="mt-1 extra-small text-secondary">Searching OpenStreetMap network...</div>
           </div>
         `;
       }
@@ -527,7 +549,7 @@
     }
 
     // ── Geocoding Fallback for Custom Cities ──────────────────────────
-    triggerGeocoding(query) {
+    triggerGeocoding(query, immediate = false) {
       clearTimeout(this.debounceTimer);
       if (this.geoAbortController) {
         this.geoAbortController.abort();
@@ -535,32 +557,52 @@
 
       this.debounceTimer = setTimeout(async () => {
         const geoContainer = this.dropdown.querySelector('#geoFallbackContainer');
+        const loadingHint = this.dropdown.querySelector('#geoLoadingHint');
+        const countBadge = this.dropdown.querySelector('.rec-header-count');
         if (!geoContainer) return;
 
         this.geoAbortController = new AbortController();
         try {
-          const res = await fetch(`/planner/api/geocode?q=${encodeURIComponent(query)}&limit=4`, {
+          const res = await fetch(`/planner/api/geocode?q=${encodeURIComponent(query)}&limit=6`, {
             signal: this.geoAbortController.signal
           });
           if (!res.ok) return;
           const geoResults = await res.json();
-          if (!geoResults || !geoResults.length) return;
+          if (!geoResults || !geoResults.length) {
+            if (loadingHint) {
+              loadingHint.innerHTML = `
+                <i class="bi bi-geo-alt fs-4 d-block mb-1 text-muted"></i>
+                No map suggestions found for <strong>"${escapeHTML(query)}"</strong>.
+                <div class="mt-1 extra-small text-secondary">Try adding the city name (e.g. "google office bengaluru") or click Continue.</div>
+              `;
+            }
+            return;
+          }
+
+          if (loadingHint) loadingHint.style.display = 'none';
+          const existingCount = this.dropdown.querySelectorAll('.rec-item:not(.geo-item)').length;
+          const totalCount = existingCount + geoResults.length;
+          if (countBadge) {
+            countBadge.textContent = `${totalCount} ${totalCount === 1 ? 'place' : 'places'}`;
+          }
 
           let geoHtml = `
             <div class="rec-section-divider">
-              <i class="bi bi-globe2 text-turquoise"></i> OpenStreetMap Live Locations
+              <i class="bi bi-globe2 text-turquoise"></i> Live Map Suggestions
             </div>
           `;
 
           geoResults.forEach(r => {
-            const shortName = r.display_name.split(',')[0].trim();
-            const sub = r.display_name.split(',').slice(1, 4).join(', ').trim();
+            const parts = (r.display_name || '').split(',').map(p => p.trim()).filter(Boolean);
+            const shortName = parts[0] || query;
+            const cityHint = parts.length >= 3 ? `${parts[0]}, ${parts[parts.length - 3] || parts[1]}` : (parts.slice(0, 2).join(', ') || shortName);
+            const sub = parts.slice(1, 4).join(', ');
             geoHtml += `
-              <div class="rec-item geo-item" data-clean="${escapeHTML(shortName)}" data-lat="${r.lat}" data-lon="${r.lon}">
+              <div class="rec-item geo-item" data-clean="${escapeHTML(cityHint)}" data-lat="${r.lat}" data-lon="${r.lon}">
                 <div class="rec-icon-circle">📍</div>
                 <div class="rec-info">
                   <div class="rec-title">${escapeHTML(shortName)}</div>
-                  <div class="rec-subtitle">${escapeHTML(sub)}</div>
+                  <div class="rec-subtitle">${escapeHTML(sub || 'India')}</div>
                 </div>
                 <span class="rec-badge badge-hub">Live Map</span>
               </div>
@@ -583,7 +625,7 @@
         } catch (e) {
           if (e.name !== 'AbortError') console.warn('Geocode fallback error', e);
         }
-      }, 350);
+      }, immediate ? 0 : 200);
     }
 
     selectPlace(cleanName, placeObj) {
