@@ -630,18 +630,7 @@ def new_trip():
         return redirect(redirect_url)
 
     # For GET, pre-populate if values are passed in the request arguments
-    values = {
-        "destination": request.args.get("destination", ""),
-        "start_date": request.args.get("start_date", ""),
-        "end_date": request.args.get("end_date", ""),
-        "num_days": request.args.get("num_days", "3"),
-        "num_travelers": request.args.get("num_travelers", "1"),
-        "budget": request.args.get("budget", "1500"),
-        "travel_style": request.args.get("travel_style", "budget"),
-        "transport": request.args.get("transport", "flight")
-    }
-    
-    return render_template("planner/new_trip.html", today=today, values=values)
+    return redirect(url_for("main.launchpad", **request.args.to_dict()))
 
 
 @planner_bp.route("/save_wizard", methods=["POST"])

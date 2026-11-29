@@ -34,6 +34,31 @@
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
   }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    nav, header, footer, .navbar, .stay-results-topbar, .d-print-none, .btn, button {
+      display: none !important;
+    }
+    body, .stay-manager-page {
+      background: #ffffff !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .summary-hero-pass {
+      box-shadow: none !important;
+      border: 1.5px solid #0f243d !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .summary-section-card, .rec-mini-card {
+      box-shadow: none !important;
+      border: 1px solid #cbd5e1 !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  }
 </style>
 {% endblock %}
 
@@ -304,11 +329,8 @@
             <button type="button" id="btnSaveStaySummary" class="btn btn-sm btn-gradient-select-stay text-white fw-bold rounded-pill px-3 py-2" onclick="saveStaySummary()">
               <i class="bi bi-bookmark-plus me-1"></i><span>Save Stay Summary</span>
             </button>
-            <button type="button" class="btn btn-sm btn-outline-dark fw-bold rounded-pill px-3 py-2" onclick="downloadStaySummary()">
-              <i class="bi bi-download me-1"></i>Download Summary
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-secondary fw-bold rounded-pill px-3 py-2" onclick="window.print()">
-              <i class="bi bi-printer me-1"></i>Print
+            <button type="button" class="btn btn-sm btn-outline-dark fw-bold rounded-pill px-3 py-2" onclick="downloadStayPdf()">
+              <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i>Download PDF
             </button>
             <button type="button" class="btn btn-sm btn-success fw-bold rounded-pill px-3 py-2" onclick="shareOnWhatsApp()">
               <i class="bi bi-whatsapp me-1"></i>Share on WhatsApp
@@ -383,21 +405,11 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch (e) {}
 });
 
-function downloadStaySummary() {
-  const txt = `YATRIKA STAY & COMMUTE SUMMARY\n` +
-    `Route: {{ source }} -> {{ destination }}\n` +
-    `Duration: {{ num_days }} Days | Guests: {{ travelers }}\n` +
-    `Stay: {{ stay.name }} (Rs. {{ "{:,}".format(stay.price_per_person_day) }}/person/day | Room Rs. {{ "{:,}".format(stay.price_per_night) }}/day)\n` +
-    `Office Commute: {{ stay.distance_km }} km (~{{ stay.drive_mins }} mins)\n` +
-    `Transport ({{ transit.mode }}): {{ transit.title }} - Rs. {{ "{:,}".format(transit.fare_per_person) }}/person ({{ transit.departure }} -> {{ transit.arrival }})\n` +
-    `Link: ${window.location.href}\n`;
-  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `yatrika-stay-summary-${Date.now()}.txt`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+function downloadStayPdf() {
+  const prevTitle = document.title;
+  document.title = `Yatrika-Stay-Summary-{{ destination|replace(' ', '-') }}`;
+  window.print();
+  setTimeout(() => { document.title = prevTitle; }, 1000);
 }
 
 function shareOnWhatsApp() {
