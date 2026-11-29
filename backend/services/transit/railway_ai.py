@@ -951,6 +951,108 @@ def build_connecting_train_alternative(src_station_code: str, dst_station_code: 
     return connecting_alternatives
 
 
+_CITY_STATION_ALIASES = {
+    "SBC": ["SBC", "YPR", "SMVB", "BNC", "KJM"],
+    "YPR": ["YPR", "SBC", "SMVB", "BNC"],
+    "SC": ["SC", "KCG", "HYB", "LPI"],
+    "KCG": ["KCG", "SC", "HYB"],
+    "HYB": ["HYB", "SC", "KCG"],
+    "CSMT": ["CSMT", "LTT", "DR", "BDTS", "MMCT", "BVI"],
+    "LTT": ["LTT", "CSMT", "DR", "BDTS", "MMCT"],
+    "NDLS": ["NDLS", "DLI", "NZM", "ANVT", "DEE"],
+    "MAS": ["MAS", "MS", "TBM", "PER"],
+    "HWH": ["HWH", "SDAH", "KOAA", "SHM"],
+    "UBL": ["UBL", "DWR"],
+    "DWR": ["DWR", "UBL"],
+}
+
+
+def _query_local_timetable_db(src_code: str, dst_code: str, src_hub: dict, dst_hub: dict, fare_fn) -> list[dict]:
+    """Query imported Indian Railways timetable in travel_planner.db for real trains between stations."""
+    import sqlite3
+    from pathlib import Path
+
+    db_path = Path(__file__).resolve().parent.parent.parent / "database" / "travel_planner.db"
+    if not db_path.exists():
+        return []
+
+    src_codes = _CITY_STATION_ALIASES.get(src_code, [src_code])
+    dst_codes = _CITY_STATION_ALIASES.get(dst_code, [dst_code])
+    src_ph = ",".join("?" for _ in src_codes)
+    dst_ph = ",".join("?" for _ in dst_codes)
+
+    sql = f"""
+        SELECT t.train_number, t.train_name, t.train_type, t.classes,
+               s1.station_code, s1.station_name, s1.departure, s1.day,
+               s2.station_code, s2.station_name, s2.arrival, s2.day
+        FROM railway_schedules s1
+        JOIN railway_schedules s2
+          ON s1.train_number = s2.train_number AND s1.stop_order < s2.stop_order
+        JOIN railway_trains t ON t.train_number = s1.train_number
+        WHERE s1.station_code IN ({src_ph})
+          AND s2.station_code IN ({dst_ph})
+          AND s1.departure != ''
+          AND s2.arrival != ''
+        LIMIT 20
+    """
+    try:
+        conn = sqlite3.connect(db_path)
+        rows = conn.execute(sql, src_codes + dst_codes).fetchall()
+        conn.close()
+    except Exception:
+        return []
+
+    def _to_mins(hhmm: str) -> int:
+        try:
+            h, m = str(hhmm).strip()[:5].split(":")
+            return int(h) * 60 + int(m)
+        except Exception:
+            return 0
+
+    results = []
+    seen_nums = set()
+    for row in rows:
+        t_num, t_name, t_type, cls_csv, s_code, s_name, dep, d1, d_code, d_name, arr, d2 = row
+        if t_num in seen_nums:
+            continue
+        seen_nums.add(t_num)
+        dep_m = _to_mins(dep)
+        arr_m = _to_mins(arr)
+        day_diff = max(0, int(d2 or 1) - int(d1 or 1))
+        total_mins = max(30, (day_diff * 1440) + arr_m - dep_m)
+        dur_str = f"{total_mins // 60}h {total_mins % 60:02d}m"
+        arr_disp = f"{arr[:5]}" + (f" (+{day_diff} day)" if day_diff > 0 else "")
+        cls_codes = [c.strip() for c in str(cls_csv or "SL,3A,2A").split(",") if c.strip()]
+        classes_info = [
+            {
+                "code": c,
+                "name": c,
+                "fare": fare_fn(c),
+                "status": "AVAILABLE" if c in ("2S", "SL", "CC", "3A") else "RAC 04",
+            }
+            for c in cls_codes[:4]
+        ]
+        dep_hr = dep_m // 60
+        results.append({
+            "train_number": t_num,
+            "train_name": t_name,
+            "train_type": t_type or "Indian Railways Timetable",
+            "departure": dep[:5],
+            "arrival": arr_disp,
+            "duration": dur_str,
+            "runs_on": "Timetable DB",
+            "origin_station": f"{s_name} ({s_code})",
+            "dest_station": f"{d_name} ({d_code})",
+            "classes_info": classes_info,
+            "fare_per_seat": classes_info[0]["fare"] if classes_info else fare_fn("3A"),
+            "is_direct": True,
+            "is_overnight": bool(day_diff > 0 or dep_hr >= 18 or dep_hr < 5),
+        })
+        if len(results) >= 8:
+            break
+    return results
+
+
 def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: int = 1, train_class: str = "3A", travel_date: str = "") -> dict:
     """
     Fetch authentic train schedules and IRCTC fares.
@@ -1110,6 +1212,8 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
         schedules = api_schedules
     elif corridor_key in VERIFIED_IRCTC_CORRIDORS:
         schedules = list(VERIFIED_IRCTC_CORRIDORS[corridor_key])
+    elif (db_schedules := _query_local_timetable_db(src_code, dst_code, src_hub, dst_hub, calc_irctc_app_fare)):
+        schedules = db_schedules
     else:
         # Check if 2-Train Connecting Alternative exists
         connecting = build_connecting_train_alternative(src_code, dst_code, src_hub, dst_hub, travelers, train_class)
