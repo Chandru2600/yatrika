@@ -560,25 +560,36 @@ def _query_agent_fallback_stays(destination: str, dest_lat: float, dest_lon: flo
     if len(candidates) < 6 and city_query:
         candidates.extend(_query_nominatim_nearby_stays(dest_lat, dest_lon, city_query, budget_per_night))
 
-    # Absolute last-resort offline fallback only if all live OSM sources returned 0 results
-    if not candidates:
-        model = AccommodationsSafetyModel()
-        base_stay = model.select_base_camp(city_query, max_price=budget_per_night * 1.5)
-        if base_stay and isinstance(base_stay, dict):
-            b_name = base_stay.get("name", "").strip()
-            clean_dest_label = destination.split(",")[0].strip().lower()
-            if b_name and clean_dest_label not in b_name.lower() and "heritage valley resort" not in b_name.lower():
-                candidates.append({
-                    "name": b_name,
-                    "type": base_stay.get("type", "Business Hotel"),
-                    "price_per_night": _safe_int(base_stay.get("price_per_night"), int(budget_per_night)),
-                    "rating": round(_safe_float(base_stay.get("rating", base_stay.get("star_rating")), 4.6), 1),
-                    "reviews_count": 320,
-                    "address": base_stay.get("address", f"{city_query.title()}, India"),
-                    "lat": round(dest_lat + 0.004, 5),
-                    "lon": round(dest_lon + 0.003, 5),
-                    "amenities": base_stay.get("amenities", ["Free WiFi", "Desk & Chair", "24/7 Front Desk"])
-                })
+    # Database fallback: ONLY used when live OSM APIs error or return 0 results (never generate mock stays)
+    if not candidates and HOTELS_CSV.exists():
+        logger.info("[Stay Service] Live APIs returned 0 results — querying 150k hotels CSV database")
+        search_tokens = list(dict.fromkeys([t.lower() for t in (city_candidates + reverse_tokens) if t and len(t) >= 3]))
+        try:
+            with open(HOTELS_CSV, "r", encoding="utf-8") as f:
+                r = csv.DictReader(f)
+                for row in r:
+                    city = (row.get("city") or "").lower().strip()
+                    if not city:
+                        continue
+                    if any(tok == city or tok in city or city in tok for tok in search_tokens):
+                        price = _safe_float(row.get("price_per_night_inr"), 2200.0)
+                        rating = _safe_float(row.get("star_rating"), 4.2)
+                        addr_str = row.get("address") or f"{city.title()}, India"
+                        candidates.append({
+                            "name": (row.get("property_name") or "").strip(),
+                            "type": (row.get("tier") or "Mid-range").title() + " Stay",
+                            "price_per_night": max(600, int(price)),
+                            "rating": round(rating, 1),
+                            "reviews_count": 0,
+                            "address": addr_str,
+                            "lat": round(dest_lat, 5),
+                            "lon": round(dest_lon, 5),
+                            "amenities": ["Standard Check-in"]
+                        })
+                        if len(candidates) >= 12:
+                            break
+        except Exception as e:
+            logger.warning(f"[Stay Service] Hotels CSV database read error: {e}")
 
     # Sort candidates closest to target budget
     candidates.sort(key=lambda x: abs(x["price_per_night"] - budget_per_night))

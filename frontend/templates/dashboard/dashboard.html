@@ -1233,29 +1233,53 @@
       const card = document.querySelector(`.trip-item-wrapper[data-trip-id="${tripId}"]`);
       if (card) card.remove();
 
-      // Recompute KPI stats & count from remaining cards in DOM
+      // Recompute KPI stats & count from remaining cards in DOM + Stay Manager plans
       const remaining = Array.from(document.querySelectorAll(".trip-item-wrapper"));
       const totalCount = remaining.length;
       const completedCount = remaining.filter(el => el.dataset.status === "completed").length;
-      const totalBudget = remaining.reduce((sum, el) => sum + (parseFloat(el.dataset.budget) || 0), 0);
 
       const elTotal = document.getElementById("statTotalTrips");
       const elComp = document.getElementById("statCompleted");
-      const elBud = document.getElementById("statTotalBudget");
       const elCountAll = document.getElementById("countAll");
       if (elTotal) elTotal.textContent = totalCount;
       if (elComp) elComp.textContent = completedCount;
-      if (elBud) elBud.textContent = "₹" + Math.round(totalBudget).toLocaleString("en-IN");
       if (elCountAll) elCountAll.textContent = totalCount;
+      recomputeTrackedCapital();
     } catch (err) {
       if (btnEl) btnEl.disabled = false;
       alert("Could not delete itinerary. Please try again.");
     }
   }
 
+  function recomputeTrackedCapital() {
+    const tripsBudget = Array.from(document.querySelectorAll(".trip-item-wrapper"))
+      .reduce((sum, el) => sum + (parseFloat(el.dataset.budget) || 0), 0);
+
+    let staysBudget = 0;
+    try {
+      const stays = JSON.parse(localStorage.getItem("yatrika_saved_stays") || "[]");
+      staysBudget = stays.reduce((sum, s) => {
+        const days = Math.max(1, parseInt(s.num_days || s.days || 3, 10));
+        const travelers = Math.max(1, parseInt(s.travelers || 1, 10));
+        const roomPerNight = parseFloat((s.stay && s.stay.price_per_night) || s.price_per_night || 0);
+        const pppd = parseFloat((s.stay && s.stay.price_per_person_day) || s.pppd || s.price || 0);
+        const stayCost = roomPerNight > 0 ? (roomPerNight * days) : (pppd * days * travelers);
+        const transitPerPerson = parseFloat((s.transit && s.transit.fare_per_person) || s.transit_fare || 0);
+        const transitCost = transitPerPerson * travelers;
+        return sum + stayCost + transitCost;
+      }, 0);
+    } catch (_) { staysBudget = 0; }
+
+    const elBud = document.getElementById("statTotalBudget");
+    if (elBud) {
+      elBud.textContent = "₹" + Math.round(tripsBudget + staysBudget).toLocaleString("en-IN");
+    }
+  }
+
   function renderDashboardStays() {
     const grid = document.getElementById("dashboardSavedStaysGrid");
     const countEl = document.getElementById("staysCountAll");
+    recomputeTrackedCapital();
     if (!grid) return;
     let stays = [];
     try {

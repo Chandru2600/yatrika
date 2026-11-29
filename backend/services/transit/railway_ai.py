@@ -1137,33 +1137,26 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
                 "details_summary": f"No direct IRCTC train ({src_code} → {dst_code})",
             }
         else:
-            # Honest distance-scaled rail estimate when offline (no IRCTC API key)
-            rail_km = max(50, round(dist_km * 1.25))
-            est_mins = max(90, round((rail_km / 54.0) * 60))
-            dep_h, dep_m = 6, 30
-            arr_total_m = (dep_h * 60 + dep_m) + est_mins
-            day_off = arr_total_m // (24 * 60)
-            arr_str = f"{(arr_total_m // 60) % 24:02d}:{arr_total_m % 60:02d}" + (f" (+{day_off}d)" if day_off else "")
-            schedules = [
-                {
-                    "train_number": "Check IRCTC",
-                    "train_name": f"Connecting Rail via Hub ({src_code} → {dst_code}, Sleeper Class)",
-                    "train_type": "Multi-Train / Rail+Bus (Estimated Sleeper)",
-                    "departure": "06:30",
-                    "arrival": arr_str,
-                    "duration": f"{est_mins // 60}h {est_mins % 60:02d}m",
-                    "runs_on": "Check IRCTC schedule",
-                    "origin_station": f"{src_hub['nearest_station_name']} ({src_code})",
-                    "dest_station": f"{dst_hub['nearest_station_name']} ({dst_code})",
-                    "classes_info": [
-                        {"code": "SL", "name": "Sleeper", "fare": calc_irctc_app_fare("SL"), "status": "Check IRCTC"},
-                        {"code": "3A", "name": "3-Tier AC", "fare": calc_irctc_app_fare("3A"), "status": "Check IRCTC"},
-                        {"code": "2A", "name": "2-Tier AC", "fare": calc_irctc_app_fare("2A"), "status": "Check IRCTC"}
-                    ],
-                    "fare_per_seat": calc_irctc_app_fare("SL"),
-                    "is_direct": True
-                }
-            ]
+            return {
+                "mode": "train",
+                "available": False,
+                "mode_title": f"No direct train in database ({src_code} → {dst_code})",
+                "api_source": "Indian Railways Local Database",
+                "origin_station": f"{src_hub['nearest_station_name']} ({src_code})",
+                "dest_station": f"{dst_hub['nearest_station_name']} ({dst_code})",
+                "departure_time": "—",
+                "arrival_time": "—",
+                "travel_duration": "—",
+                "selected_class": train_class,
+                "fare_per_traveler": 0,
+                "min_fare_per_seat": 0,
+                "total_cost": 0,
+                "class_tiers": [],
+                "schedules": [],
+                "location_notice": f"Live IRCTC API is unavailable and no verified train schedule exists in the local database between {src_code} and {dst_code}. Please use Bus, Cab, or Flight.",
+                "has_direct_hub": False,
+                "details_summary": f"No verified train ({src_code} → {dst_code})",
+            }
 
     selected_sched = schedules[0]
     if selected_sched.get("classes_info"):
