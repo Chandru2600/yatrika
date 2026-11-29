@@ -174,7 +174,7 @@ def travel_concierge():
         try:
             from backend.services.granite.granite_service import call_granite
             prompt = f"You are Yatrika's Indian Travel Concierge. Answer this traveler's question concisely in 3-4 bullet points with practical tips, road advice, and stay recommendations:\nQuestion: {query}\nConcise Advice:"
-            answer = call_granite(prompt, max_tokens=300)
+            answer = call_granite(prompt, max_tokens=180, greedy=True)
         except Exception:
             answer = f"🧭 **Yatrika Travel Advice for '{query}':**\n• Plan multi-day itineraries with a central Base Camp stay to minimize luggage transfers.\n• Choose morning travel slots (departure before 7:00 AM) to beat city exit traffic.\n• Always keep ₹1,500–₹2,000 in physical cash for local viewpoint parking & toll booths.\n• Use Yatrika's Custom Step Studio to customize attraction visit times."
 

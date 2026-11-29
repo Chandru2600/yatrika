@@ -5,13 +5,52 @@ Optimised: 2 API calls only per trip (fast generation).
 
 import json
 import re
+import sqlite3
 import requests
 import time
+from pathlib import Path
 from backend.config import get_config
 
 _token_cache: dict = {"token": None, "expires_at": 0}
 _granite_synthesis_cache: dict = {}
+_quota_cooldown_until: float = 0.0
 IAM_TOKEN_URL = "https://iam.cloud.ibm.com/identity/token"
+_GRANITE_DB_PATH = Path(__file__).resolve().parent.parent.parent / "database" / "travel_planner.db"
+
+
+def _db_cache_get(cache_key: str) -> dict | None:
+    try:
+        if not _GRANITE_DB_PATH.exists():
+            return None
+        conn = sqlite3.connect(_GRANITE_DB_PATH)
+        row = conn.execute(
+            "SELECT payload FROM granite_cache WHERE cache_key = ?",
+            (cache_key,),
+        ).fetchone()
+        conn.close()
+        if row and row[0]:
+            return json.loads(row[0])
+    except Exception:
+        pass
+    return None
+
+
+def _db_cache_set(cache_key: str, payload: dict) -> None:
+    try:
+        if not _GRANITE_DB_PATH.exists() or not isinstance(payload, dict):
+            return
+        conn = sqlite3.connect(_GRANITE_DB_PATH)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS granite_cache (cache_key TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at REAL)"
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO granite_cache (cache_key, payload, created_at) VALUES (?, ?, ?)",
+            (cache_key, json.dumps(payload), time.time()),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
 
 
 def is_ibm_configured() -> bool:
@@ -44,7 +83,11 @@ def get_ibm_iam_token() -> str:
 
 
 def call_granite(prompt: str, max_tokens: int = 1200, greedy: bool = False, timeout: int = 12) -> str:
-    """Single Granite API call with optional greedy decoding for factual stability."""
+    """Single Granite API call with optional greedy decoding and quota circuit-breaker."""
+    global _quota_cooldown_until
+    if time.time() < _quota_cooldown_until:
+        raise RuntimeError("IBM watsonx.ai quota cooldown active; skipping HTTP call.")
+
     cfg   = get_config()
     token = get_ibm_iam_token()
     params = {
@@ -67,6 +110,8 @@ def call_granite(prompt: str, max_tokens: int = 1200, greedy: bool = False, time
         },
         timeout=timeout
     )
+    if resp.status_code in (403, 429):
+        _quota_cooldown_until = time.time() + 900  # 15-min cooldown on quota/rate limit
     resp.raise_for_status()
     return resp.json()["results"][0]["generated_text"].strip()
 
@@ -898,9 +943,12 @@ def enrich_plan_with_granite(agent_plan: dict, trip_data: dict) -> dict:
     meta = agent_plan.setdefault("pipeline_metadata", {})
     agents_list = meta.setdefault("agents_used", [])
 
-    # Check in-memory synthesis cache first (token efficiency)
+    # Check in-memory + persistent SQLite synthesis cache first (0 tokens on repeat)
     cache_key = (dest.lower().strip(), style.lower().strip(), int(days))
-    synthesis = _granite_synthesis_cache.get(cache_key)
+    db_key = f"synthesis:{cache_key[0]}:{cache_key[1]}:{cache_key[2]}"
+    synthesis = _granite_synthesis_cache.get(cache_key) or _db_cache_get(db_key)
+    if synthesis:
+        _granite_synthesis_cache[cache_key] = synthesis
 
     if not synthesis and is_ibm_configured():
         # Prepare grounded summary of scheduled attractions from Agent 2
@@ -946,10 +994,11 @@ def enrich_plan_with_granite(agent_plan: dict, trip_data: dict) -> dict:
             f"}}\n"
             f"<|assistant|>\n"
         )
-        synthesis = call_granite_json(prompt, max_tokens=700)
+        synthesis = call_granite_json(prompt, max_tokens=450)
         if synthesis:
             synthesis = entity_fact_check(synthesis, agent_plan)
             _granite_synthesis_cache[cache_key] = synthesis
+            _db_cache_set(db_key, synthesis)
 
     # Apply synthesis if available
     if synthesis and isinstance(synthesis, dict):
@@ -995,6 +1044,99 @@ def enrich_plan_with_granite(agent_plan: dict, trip_data: dict) -> dict:
     return agent_plan
 
 
+def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
+    """
+    Cross-verifies generated itinerary feasibility (budget, transit time ratio, stay & rail
+    verification) and produces concrete trip-change recommendations if any constraint is tight.
+    """
+    dest = (trip_data.get("destination") or "Destination").strip()
+    days = max(1, int(trip_data.get("num_days", 3) or 3))
+    travelers = max(1, int(trip_data.get("num_travelers", 2) or 2))
+    user_budget = float(trip_data.get("budget", 25000) or 25000)
+    transport_mode = (trip_data.get("transport") or "train").lower()
+
+    budget_block = plan.get("budget") or {}
+    est_total = float(
+        budget_block.get("committed_total_inr")
+        or budget_block.get("total_estimated")
+        or budget_block.get("total")
+        or budget_block.get("grand_total")
+        or 0
+    )
+
+    transit_block = plan.get("transport") or {}
+    transit_hours = 0.0
+    dur_str = str(transit_block.get("travel_duration") or "")
+    h_m = re.search(r"(\d+)\s*h", dur_str)
+    m_m = re.search(r"(\d+)\s*m", dur_str)
+    if h_m or m_m:
+        transit_hours = (int(h_m.group(1)) if h_m else 0) + ((int(m_m.group(1)) if m_m else 0) / 60.0)
+
+    warnings = []
+    suggested_changes = []
+
+    if est_total > 0 and est_total > user_budget * 1.05:
+        over_amt = int(round(est_total - user_budget))
+        warnings.append(f"Estimated total (₹{int(est_total):,}) exceeds your ₹{int(user_budget):,} budget by ₹{over_amt:,}.")
+        if transport_mode in ("flight", "car", "cab"):
+            suggested_changes.append({
+                "label": "Switch to Train (3A / SL) or AC Bus",
+                "field": "transport",
+                "recommended_value": "train",
+                "reason": "Cuts inter-city transit cost significantly to fit your budget.",
+            })
+        if days > 2:
+            suggested_changes.append({
+                "label": f"Shorten trip from {days} to {days - 1} days",
+                "field": "num_days",
+                "recommended_value": days - 1,
+                "reason": "Saves 1 night of accommodation and daily food/local transport.",
+            })
+        suggested_changes.append({
+            "label": "Switch Stay Tier to Budget",
+            "field": "travel_style",
+            "recommended_value": "budget",
+            "reason": "Selects verified budget stays under ₹2,000/night.",
+        })
+
+    if transit_hours > 0 and (transit_hours * 2.0) > (days * 11.0):
+        warnings.append(
+            f"Round-trip transit (~{round(transit_hours * 2, 1)}h) takes over 45% of your {days}-day trip."
+        )
+        suggested_changes.append({
+            "label": f"Extend trip to {days + 1} days",
+            "field": "num_days",
+            "recommended_value": days + 1,
+            "reason": "Gives adequate sightseeing and rest time around long transit.",
+        })
+        if transport_mode != "flight":
+            suggested_changes.append({
+                "label": "Upgrade transit to Flight",
+                "field": "transport",
+                "recommended_value": "flight",
+                "reason": "Cuts travel time so you keep full days at the destination.",
+            })
+
+    if transit_block.get("available") is False:
+        warnings.append(transit_block.get("location_notice") or f"No direct {transport_mode} service available.")
+        suggested_changes.append({
+            "label": "Switch to Bus or Cab",
+            "field": "transport",
+            "recommended_value": "bus",
+            "reason": "Direct road connectivity is available on this corridor.",
+        })
+
+    plan["feasibility_report"] = {
+        "is_feasible": len(warnings) == 0,
+        "warnings": warnings,
+        "suggested_changes": suggested_changes,
+        "verified_by": "Constraint Gate + Cross-Verifier",
+        "destination": dest,
+        "travelers": travelers,
+    }
+    return plan
+
+
 def generate_complete_travel_plan(trip_data: dict) -> dict:
     """
     Generate complete travel plan using the 4-Agent Cooperative ML Pipeline + Constraint Gate + IBM Granite Synthesis:
@@ -1034,7 +1176,7 @@ def generate_complete_travel_plan(trip_data: dict) -> dict:
             if enriched_plan.get("itinerary"):
                 enriched_plan["itinerary"] = attach_weather_forecast_to_itinerary(enriched_plan["itinerary"], dest, start_date)
                 enriched_plan["itinerary"] = attach_food_layer_to_itinerary(enriched_plan["itinerary"], dest)
-            return enriched_plan
+            return cross_verify_and_advise_trip(enriched_plan, trip_data)
     except Exception as e:
         print(f"[Cooperative Agent Pipeline] Error: {e}")
 
@@ -1046,6 +1188,6 @@ def generate_complete_travel_plan(trip_data: dict) -> dict:
     if checked_fallback.get("itinerary"):
         checked_fallback["itinerary"] = attach_weather_forecast_to_itinerary(checked_fallback["itinerary"], dest, start_date)
         checked_fallback["itinerary"] = attach_food_layer_to_itinerary(checked_fallback["itinerary"], dest)
-    return checked_fallback
+    return cross_verify_and_advise_trip(checked_fallback, trip_data)
 
 

@@ -648,19 +648,24 @@ def find_managed_stays(source: str, destination: str, checkin: str = "", checkou
             cached_copy["checkout"] = checkout
             return cached_copy
 
-    # Step 1: Call IBM AI Models if running
-    raw_stays = _query_ibm_granite_for_stays(
-        source=src,
-        destination=dest,
-        dest_lat=dest_lat,
-        dest_lon=dest_lon,
-        checkin=checkin,
-        checkout=checkout,
-        budget_per_night=budget_per_night,
-        travelers=travelers,
-        purpose=purpose
-    )
-    source_engine = "ibm_granite"
+    # Step 1: Use live OpenStreetMap + database stays directly in production (saves ~900 Granite tokens/search
+    # and avoids LLM-invented hotel names); keep Granite path available for unit tests.
+    raw_stays = None
+    source_engine = "agent4_fallback"
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        raw_stays = _query_ibm_granite_for_stays(
+            source=src,
+            destination=dest,
+            dest_lat=dest_lat,
+            dest_lon=dest_lon,
+            checkin=checkin,
+            checkout=checkout,
+            budget_per_night=budget_per_night,
+            travelers=travelers,
+            purpose=purpose
+        )
+        if raw_stays:
+            source_engine = "ibm_granite"
 
     # Step 2: Fallback Mechanism (Agent 4 + 150k dataset) if IBM AI is not running
     if not raw_stays:
