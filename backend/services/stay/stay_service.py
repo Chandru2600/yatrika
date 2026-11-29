@@ -117,16 +117,20 @@ def _query_geoapify_nearby_stays(dest_lat: float, dest_lon: float, destination: 
         if not resp.ok:
             return []
         stays = []
-        _PG_NOISE = ("boys hostel", "men's hostel", "mens hostel", "ladies hostel", "girls hostel", "paying guest")
+        _PG_NOISE = (
+            "boys hostel", "men's hostel", "mens hostel", "ladies hostel", "girls hostel",
+            "paying guest", "ladies pg", "girls pg", "boys pg", "womens pg", "women's pg",
+            "permanently closed", "disused", "abandoned", "demolished", "closed",
+        )
         for idx, feat in enumerate(resp.json().get("features") or []):
             props = feat.get("properties") or {}
             name = (props.get("name") or "").strip()
             lat, lon = props.get("lat"), props.get("lon")
             if not name or len(name) < 3 or lat is None or lon is None:
                 continue
-            if any(pg in name.lower() for pg in _PG_NOISE):
-                continue
             cats = " ".join(props.get("categories") or [])
+            if any(pg in name.lower() or pg in cats.lower() for pg in _PG_NOISE):
+                continue
             t_type = "Resort" if "resort" in cats else ("Guest House" if "guest_house" in cats else "Hotel")
             mult = 0.9 if "guest" in t_type.lower() else (1.35 if "resort" in t_type.lower() else 1.05)
             est_price = max(800, int(round((budget_per_night * mult) / 50.0) * 50))
@@ -167,9 +171,15 @@ def _query_overpass_nearby_stays(dest_lat: float, dest_lon: float, destination: 
             return []
         elements = resp.json().get("elements", [])
         stays = []
-        _PG_NOISE = ("boys hostel", "men's hostel", "mens hostel", "ladies hostel", "girls hostel", "paying guest", "ladies pg", "girls pg", "boys pg", "womens pg", "women's pg")
+        _PG_NOISE = (
+            "boys hostel", "men's hostel", "mens hostel", "ladies hostel", "girls hostel",
+            "paying guest", "ladies pg", "girls pg", "boys pg", "womens pg", "women's pg",
+            "permanently closed", "disused", "abandoned", "demolished",
+        )
         for idx, el in enumerate(elements):
             tags = el.get("tags", {})
+            if tags.get("disused") or tags.get("abandoned") or tags.get("demolished"):
+                continue
             name = (tags.get("name") or "").strip()
             if not name or len(name) < 3 or any(pg in name.lower() for pg in _PG_NOISE):
                 continue
