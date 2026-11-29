@@ -94,19 +94,19 @@
 .card-3d-wrapper {
   perspective: 1000px;
   width: 100%;
-  max-width: 820px;
+  max-width: 960px;
   position: relative;
   z-index: 2;
 }
 
 .launchpad-card {
-  background: var(--stay-card-bg);
+  background: linear-gradient(155deg, rgba(15, 27, 46, 0.94) 0%, rgba(10, 19, 34, 0.96) 100%);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
-  border: 1.5px solid var(--stay-card-border);
+  border: 1.5px solid rgba(45, 212, 191, 0.22);
   border-radius: 24px;
-  padding: 26px 30px;
-  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.65), 0 0 30px rgba(20, 184, 166, 0.12);
+  padding: 28px 32px;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.72), 0 0 36px rgba(20, 184, 166, 0.14);
   transition: transform 0.15s ease-out, box-shadow 0.25s ease;
   transform-style: preserve-3d;
 }
@@ -119,9 +119,13 @@
 /* Inputs Inside Launchpad Card */
 .route-picker-row {
   display: grid;
-  grid-template-columns: 1fr 1.35fr;
+  grid-template-columns: 0.85fr 1.45fr;
   gap: 14px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.search-mode-page .place-indicator-chip {
+  display: none !important;
 }
 
 @media (max-width: 768px) {

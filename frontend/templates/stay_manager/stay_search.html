@@ -117,19 +117,19 @@
             </div>
 
             <!-- Purpose Pills Selection & Continue Button -->
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mt-3 pt-3 border-top border-secondary-subtle">
+            <div class="d-flex align-items-center justify-content-between flex-wrap flex-lg-nowrap gap-3 mt-3 pt-3 border-top border-secondary-subtle">
               <div class="d-flex align-items-center gap-1 flex-wrap">
                 <span class="extra-small text-muted me-1 fw-bold">PURPOSE:</span>
                 <button type="button" class="btn-purpose-pill active" data-purpose="work" onclick="selectPurpose('work', this)">🏢 Office / Work</button>
-                <button type="button" class="btn-purpose-pill" data-purpose="family" onclick="selectPurpose('family', this)">👨‍👩‍👧 Family & Personal</button>
-                <button type="button" class="btn-purpose-pill" data-purpose="transit" onclick="selectPurpose('transit', this)">🚊 Station / Transit</button>
-                <button type="button" class="btn-purpose-pill" data-purpose="medical" onclick="selectPurpose('medical', this)">🏥 Medical / Quiet</button>
+                <button type="button" class="btn-purpose-pill" data-purpose="family" onclick="selectPurpose('family', this)">👨‍👩‍👧 Family</button>
+                <button type="button" class="btn-purpose-pill" data-purpose="transit" onclick="selectPurpose('transit', this)">🚊 Transit</button>
+                <button type="button" class="btn-purpose-pill" data-purpose="medical" onclick="selectPurpose('medical', this)">🏥 Medical</button>
                 <button type="button" class="btn-purpose-pill" data-purpose="all" onclick="selectPurpose('all', this)">All Stays</button>
                 <input type="hidden" name="purpose" id="tripPurpose" value="{{ purpose or 'work' }}" />
               </div>
 
               <!-- Continue Button -->
-              <button type="submit" id="stayContinueBtn" class="btn-launch-gradient px-4 py-2">
+              <button type="submit" id="stayContinueBtn" class="btn-launch-gradient px-4 py-2 flex-shrink-0 text-nowrap">
                 <span class="d-inline-flex align-items-center gap-2">
                   <span>Continue to Stays</span>
                   <i class="bi bi-arrow-right fs-6"></i>
