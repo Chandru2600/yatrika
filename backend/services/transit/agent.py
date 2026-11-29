@@ -163,23 +163,7 @@ class InterCityTransitAgent:
         """
         Use IBM Granite LLM to generate intelligent human-like trade-off advice.
         """
-        prompt = (
-            f"You are the Inter-City Transit Agent for a trip from {source} to {dest} for {travelers} traveler(s) with total budget Rs. {budget}.\n"
-            f"Chosen Transport: {chosen.get('mode_title', chosen['mode'])}\n"
-            f"Total Cost: Rs. {chosen['total_cost']} (Rs. {chosen['total_cost']//travelers} per person)\n"
-            f"Arrival Time: {chosen['arrival_time']}\n"
-            f"Location Notice: {chosen.get('location_notice', 'Direct Service')}\n"
-            f"Provide a concise 2-sentence AI Advisor recommendation explaining why this mode is optimal for reaching {dest}."
-        )
-
-        try:
-            granite_text = call_granite(prompt, max_tokens=150)
-            if granite_text and len(granite_text.strip()) > 20:
-                return granite_text.strip()
-        except Exception:
-            pass
-
-        # Fallback intelligent agent rationale with location awareness
+        # Deterministic, zero-token transit rationale grounded in exact computed fares & hub notice
         savings = budget - chosen['total_cost']
         pct = round((chosen['total_cost'] / budget) * 100, 1)
         notice = chosen.get("location_notice", "")

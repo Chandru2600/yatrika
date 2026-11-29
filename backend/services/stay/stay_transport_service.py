@@ -169,29 +169,7 @@ def _extract_local_transit_with_granite(
     dst_stops: dict,
     travelers: int,
 ) -> dict | None:
-    """Use IBM Granite LLM to extract real local rail/metro and bus routes & exact INR fares."""
-    if not is_ibm_configured():
-        return None
-
-    prompt = (
-        f"You are an Indian urban transit data extractor.\n"
-        f"Route: '{source}' to '{destination}' (road distance {dist_km} km, driving time ~{duration_mins} mins, {travelers} passenger(s)).\n"
-        f"Nearby real OSM rail/metro stations near origin: {src_stops.get('rail_stops', [])[:4]}.\n"
-        f"Nearby real OSM rail/metro stations near destination: {dst_stops.get('rail_stops', [])[:4]}.\n"
-        f"Nearby real OSM bus hubs: {(src_stops.get('bus_stops', []) + dst_stops.get('bus_stops', []))[:4]}.\n\n"
-        f"Return STRICT JSON with keys 'rail' and 'bus', each a list of 2 to 3 realistic Indian public transit options for this exact route.\n"
-        f"Use ONLY real operators (e.g. Namma Metro, BMTC Vajra, BEST, DTC, Suburban Rail) and realistic Indian ticket fares in INR (integers).\n"
-        f"Do NOT invent fake railway stations if none exist at destination; if metro requires a short feeder/auto, mention it in 'details'.\n"
-        f"Schema:\n"
-        f'{{"rail": [{{"title": "...", "departure": "Every 10-15 mins", "arrival": "Approx +XXm", "duration": "XXm", "fare_per_seat": 40, "details": "..."}}], '
-        f'"bus": [{{"title": "...", "departure": "Every 15 mins", "arrival": "Approx +XXm", "duration": "XXm", "fare_per_seat": 55, "details": "..."}}]}}'
-    )
-    try:
-        res = call_granite_json(prompt, max_tokens=700, validate_schema=False)
-        if isinstance(res, dict) and (res.get("rail") or res.get("bus")):
-            return res
-    except Exception as exc:
-        logger.warning("Granite local transit extraction failed: %s", exc)
+    """Use deterministic OSRM + Overpass OSM transit data (saves Granite quota for synthesis/concierge)."""
     return None
 
 
@@ -367,42 +345,8 @@ def _enrich_intercity_with_granite(
     dist_km: float,
     options: dict,
 ) -> bool:
-    """When inter-city train/bus has < 2 schedules, extract real corridor trains/buses via Granite LLM."""
-    if not is_ibm_configured():
-        return False
-
-    train_scheds = options.get("train", {}).get("schedules", [])
-    bus_scheds = options.get("bus", {}).get("schedules", [])
-    need_train = len(train_scheds) < 2 and options.get("train", {}).get("available", True)
-    need_bus = len(bus_scheds) < 2 and options.get("bus", {}).get("available", True)
-    if not need_train and not need_bus:
-        return False
-
-    prompt = (
-        f"You are an Indian intercity transport specialist.\n"
-        f"Route: '{source}' to '{destination}' (~{dist_km} km).\n"
-        f"Return STRICT JSON with keys 'train' and 'bus', each containing 3 real Indian trains or State RTC/Volvo buses serving this corridor (or nearest railhead if destination has no railway station, clearly stated).\n"
-        f"Include realistic train numbers/names, departures, arrivals, durations, and INR 1-person fares.\n"
-        f'Schema: {{"train": [{{"train_number": "16517", "train_name": "...", "type": "Express", "departure": "07:00", "arrival": "12:30", "duration": "5h 30m", "fare_per_seat": 280, "details": "..."}}], '
-        f'"bus": [{{"operator": "KSRTC Airavat Club Class", "type": "AC Multi-Axle", "departure": "06:30", "arrival": "12:15", "duration": "5h 45m", "fare_per_seat": 620, "details": "..."}}]}}'
-    )
-    try:
-        res = call_granite_json(prompt, max_tokens=800, validate_schema=False)
-        if not isinstance(res, dict):
-            return False
-        enriched = False
-        if need_train and isinstance(res.get("train"), list) and res["train"]:
-            options["train"]["schedules"] = res["train"][:4]
-            options["train"]["min_fare_per_seat"] = min(int(s.get("fare_per_seat", 250)) for s in options["train"]["schedules"])
-            enriched = True
-        if need_bus and isinstance(res.get("bus"), list) and res["bus"]:
-            options["bus"]["schedules"] = res["bus"][:4]
-            options["bus"]["min_fare_per_seat"] = min(int(s.get("fare_per_seat", 350)) for s in options["bus"]["schedules"])
-            enriched = True
-        return enriched
-    except Exception as exc:
-        logger.warning("Granite intercity enrichment failed: %s", exc)
-        return False
+    """Inter-city schedules come strictly from IRCTC/travel_planner.db & RTC tariffs (no LLM hallucination)."""
+    return False
 
 
 def get_stay_transport_options(

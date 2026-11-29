@@ -1098,6 +1098,29 @@
               </div>
             </div>
 
+            {% set fr = itinerary.feasibility_report if itinerary.feasibility_report is defined else None %}
+            {% if fr and not fr.is_feasible and (fr.warnings or fr.suggested_changes) %}
+            <div class="dossier-section-card mt-4 border-warning" style="background: #fffbeb; border: 1.5px solid #fcd34d !important;" id="feasibilityAdvisorSection">
+              <h3 class="dossier-section-title text-warning-emphasis mb-2">
+                <i class="bi bi-shield-exclamation text-warning me-1"></i> Trip Feasibility Check &amp; Suggested Adjustments
+              </h3>
+              {% for w in fr.warnings %}
+              <div class="small fw-semibold text-dark mb-1">• {{ w }}</div>
+              {% endfor %}
+              {% if fr.suggested_changes %}
+              <div class="d-flex flex-wrap gap-2 mt-3">
+                {% for sc in fr.suggested_changes %}
+                <a href="{{ url_for('main.launchpad') }}?destination={{ trip.destination|urlencode }}&source={{ (trip.source or 'Bengaluru')|urlencode }}&num_days={{ sc.recommended_value if sc.field == 'num_days' else trip.num_days }}&transport={{ sc.recommended_value if sc.field == 'transport' else (trip.transport or 'train') }}&travel_style={{ sc.recommended_value if sc.field == 'travel_style' else (trip.travel_style or 'budget') }}&budget={{ trip.budget|int }}"
+                   class="btn btn-sm btn-warning fw-bold rounded-pill px-3"
+                   title="{{ sc.reason }}">
+                  <i class="bi bi-magic me-1"></i> {{ sc.label }}
+                </a>
+                {% endfor %}
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+
             <!-- Curated Narrative, Cultural Etiquette & Local Phrases (Feature 7: Cultural Insights Below Practical) -->
             <div class="dossier-section-card mt-4" id="culturalInsightsSection">
               <h3 class="dossier-section-title">

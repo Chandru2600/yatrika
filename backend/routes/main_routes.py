@@ -170,13 +170,20 @@ def travel_concierge():
     if matched_key:
         answer = curated_answers[matched_key]
     else:
-        # Try Granite AI if credentials exist, else structured expert travel advisor response
+        # Try persistent Granite cache first, then Granite AI if quota allows, else structured advisor
         try:
-            from backend.services.granite.granite_service import call_granite
-            prompt = f"You are Yatrika's Indian Travel Concierge. Answer this traveler's question concisely in 3-4 bullet points with practical tips, road advice, and stay recommendations:\nQuestion: {query}\nConcise Advice:"
-            answer = call_granite(prompt, max_tokens=180, greedy=True)
+            from backend.services.granite.granite_service import call_granite, _db_cache_get, _db_cache_set
+            c_key = f"concierge:{q_low}"
+            cached_ans = _db_cache_get(c_key)
+            if cached_ans and cached_ans.get("answer"):
+                answer = cached_ans["answer"]
+            else:
+                prompt = f"You are Yatrika's Indian Travel Concierge. Answer concisely in 3-4 bullet points:\nQuestion: {query}\nAdvice:"
+                answer = call_granite(prompt, max_tokens=180, greedy=True)
+                if answer:
+                    _db_cache_set(c_key, {"answer": answer})
         except Exception:
-            answer = f"🧭 **Yatrika Travel Advice for '{query}':**\n• Plan multi-day itineraries with a central Base Camp stay to minimize luggage transfers.\n• Choose morning travel slots (departure before 7:00 AM) to beat city exit traffic.\n• Always keep ₹1,500–₹2,000 in physical cash for local viewpoint parking & toll booths.\n• Use Yatrika's Custom Step Studio to customize attraction visit times."
+            answer = f"🧭 **Yatrika Travel Advice for '{query}':**\n• Plan multi-day itineraries with a central Base Camp stay to minimize luggage transfers.\n• Choose morning travel slots (departure before 7:00 AM) to beat city exit traffic.\n• Always keep ₹1,500–₹2,000 in physical cash for local viewpoint parking & toll booths."
 
     return jsonify({"success": True, "answer": answer, "query": query})
 

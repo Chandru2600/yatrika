@@ -673,6 +673,51 @@ def _osrm_transfer(lat1: float, lon1: float, lat2: float, lon2: float) -> tuple[
     return road_km, hrs
 
 
+_ALL_RAIL_STATIONS_CACHE = None
+
+
+def _lookup_station_in_csv(city_clean: str, lat: float, lon: float):
+    """Find a matching real railway station from the 8,989-station Indian Railways dataset."""
+    global _ALL_RAIL_STATIONS_CACHE
+    import csv
+    from pathlib import Path
+
+    if _ALL_RAIL_STATIONS_CACHE is None:
+        _ALL_RAIL_STATIONS_CACHE = []
+        csv_path = Path(__file__).resolve().parent.parent.parent.parent / "FACULTY_EVALUATION_DATASETS" / "4_Indian_Railways_Complete_Network_8989.csv"
+        if csv_path.exists():
+            try:
+                with open(csv_path, "r", encoding="utf-8") as f:
+                    for row in csv.DictReader(f):
+                        st_code = (row.get("station_code") or "").strip().upper()
+                        st_name = (row.get("station_name") or "").strip()
+                        try:
+                            s_lat = float(row.get("latitude") or 0)
+                            s_lon = float(row.get("longitude") or 0)
+                        except (TypeError, ValueError):
+                            continue
+                        if st_code and st_name and s_lat and s_lon:
+                            _ALL_RAIL_STATIONS_CACHE.append((st_name, st_code, s_lat, s_lon))
+            except Exception:
+                pass
+
+    if not _ALL_RAIL_STATIONS_CACHE:
+        return None
+
+    # 1. Exact or prefix city match within 35km
+    city_tok = city_clean.split(",")[0].strip()
+    if len(city_tok) >= 4:
+        for st in _ALL_RAIL_STATIONS_CACHE:
+            if st[0].lower().startswith(city_tok) and _haversine_hub_km(lat, lon, st[2], st[3]) <= 35.0:
+                return st
+
+    # 2. Nearest station within 12km of coordinates
+    nearest = min(_ALL_RAIL_STATIONS_CACHE, key=lambda st: _haversine_hub_km(lat, lon, st[2], st[3]))
+    if _haversine_hub_km(lat, lon, nearest[2], nearest[3]) <= 12.0:
+        return nearest
+    return None
+
+
 def resolve_location_hubs(city_name: str) -> dict:
     """
     Resolve commercial airport, railway junction, and bus terminal for ANY Indian location.
@@ -754,6 +799,15 @@ def resolve_location_hubs(city_name: str) -> dict:
     best_rail = min(INDIAN_RAIL_JUNCTIONS, key=lambda r: _haversine_hub_km(lat, lon, r[2], r[3]))
     rail_km_straight = _haversine_hub_km(lat, lon, best_rail[2], best_rail[3])
     has_rail = rail_km_straight <= 25.0
+
+    # 3b. Check full 8,989-station Indian Railways CSV if major-junction list missed a city station (e.g. Bagalkot BGK)
+    if not has_rail:
+        st_match = _lookup_station_in_csv(c_clean, lat, lon)
+        if st_match:
+            best_rail = st_match
+            rail_km_straight = _haversine_hub_km(lat, lon, best_rail[2], best_rail[3])
+            has_rail = True
+
     if has_rail:
         rail_dist_km, rail_hrs, rail_cab = 0, 0, 0
     else:
