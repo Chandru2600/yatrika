@@ -563,7 +563,7 @@
 
         this.geoAbortController = new AbortController();
         try {
-          const res = await fetch(`/planner/api/geocode?q=${encodeURIComponent(query)}&limit=6`, {
+          const res = await fetch(`/planner/api/geocode?q=${encodeURIComponent(query)}&limit=8`, {
             signal: this.geoAbortController.signal
           });
           if (!res.ok) return;

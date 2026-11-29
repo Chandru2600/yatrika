@@ -1579,41 +1579,51 @@ def geocode_proxy():
             "type": place_type,
         })
 
-    # 1. Photon API (fast prefix/typeahead autocomplete on OpenStreetMap)
-    try:
-        photon_params = {
-            "q": q,
-            "limit": limit,
-            "lang": "en",
-            "lat": 20.5937,
-            "lon": 78.9629,
-        }
-        p_resp = req.get(
-            "https://photon.komoot.io/api/",
-            params=photon_params,
-            headers={"User-Agent": "TravelPlannerAgent/1.0 (ibm-project)"},
-            timeout=4,
-        )
-        if p_resp.ok and p_resp.text.lstrip().startswith("{"):
-            for feat in (p_resp.json().get("features") or []):
-                props = feat.get("properties") or {}
-                coords = (feat.get("geometry") or {}).get("coordinates") or []
-                if len(coords) < 2:
-                    continue
-                if countrycodes and (props.get("countrycode") or "").lower() not in ("", countrycodes.lower()):
-                    continue
-                parts = [
-                    props.get("name"),
-                    props.get("street"),
-                    props.get("district") or props.get("suburb"),
-                    props.get("city") or props.get("town") or props.get("village"),
-                    props.get("state"),
-                    props.get("country"),
-                ]
-                disp = ", ".join(dict.fromkeys([p.strip() for p in parts if p and p.strip()]))
-                _add_result(disp, coords[1], coords[0], props.get("osm_value") or "place")
-    except Exception:
-        pass
+    # 1. Photon API (fast prefix/typeahead autocomplete across all of India)
+    def _query_photon(search_q):
+        try:
+            photon_params = {
+                "q": search_q,
+                "limit": limit,
+                "lang": "en",
+            }
+            if countrycodes.lower() == "in":
+                photon_params["bbox"] = "68.1,6.5,97.4,37.1"
+            p_resp = req.get(
+                "https://photon.komoot.io/api/",
+                params=photon_params,
+                headers={"User-Agent": "TravelPlannerAgent/1.0 (ibm-project)"},
+                timeout=4,
+            )
+            if p_resp.ok and p_resp.text.lstrip().startswith("{"):
+                for feat in (p_resp.json().get("features") or []):
+                    props = feat.get("properties") or {}
+                    coords = (feat.get("geometry") or {}).get("coordinates") or []
+                    if len(coords) < 2:
+                        continue
+                    if countrycodes and (props.get("countrycode") or "").lower() not in ("", countrycodes.lower()):
+                        continue
+                    parts = [
+                        props.get("name"),
+                        props.get("street"),
+                        props.get("district") or props.get("suburb"),
+                        props.get("city") or props.get("town") or props.get("village"),
+                        props.get("state"),
+                        props.get("country"),
+                    ]
+                    disp = ", ".join(dict.fromkeys([p.strip() for p in parts if p and p.strip()]))
+                    _add_result(disp, coords[1], coords[0], props.get("osm_value") or "place")
+        except Exception:
+            pass
+
+    _query_photon(q)
+
+    # 1b. If query has generic suffix like "office" / "campus" and returned few matches, broaden to core name across India
+    if len(results) < 4:
+        import re as _re
+        core_q = _re.sub(r"(?i)\b(office|offices|campus|branch|center|centre|headquarters|hq)\b", "", q).strip()
+        if core_q and len(core_q) >= 3 and core_q.lower() != q.lower():
+            _query_photon(core_q)
 
     # 2. Nominatim fallback/enrichment when Photon returns fewer than `limit`
     if len(results) < limit:
