@@ -112,7 +112,7 @@ def wizard_redirect():
 @main_bp.route("/new")
 def new_trip_redirect():
     """Redirect root /new to planner new trip."""
-    return redirect(url_for("planner.new_trip"), code=302)
+    return redirect(url_for("main.launchpad"), code=302)
 
 
 @main_bp.route("/datasets")

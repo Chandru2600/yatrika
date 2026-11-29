@@ -563,7 +563,7 @@
 
         <!-- Quick Launch Search Box -->
         <div class="hero-search-card">
-          <form action="{{ url_for('planner.new_trip') }}" method="GET">
+          <form action="{{ url_for('main.launchpad') }}" method="GET">
             <div class="row g-3 align-items-end">
               <div class="col-md-5">
                 <label class="form-label-modern mb-1"><i class="bi bi-geo-alt me-1 text-muted"></i>From (Origin)</label>
@@ -604,12 +604,12 @@
             <!-- 1-Click Quick Destinations -->
             <div class="hero-quick-hubs mt-3 pt-3 border-top d-flex flex-wrap align-items-center gap-2">
               <span class="extra-small fw-bold text-muted text-uppercase" style="font-size: 0.72rem;">Popular Hubs:</span>
-              <a href="{{ url_for('planner.new_trip', destination='Coorg', source='Bengaluru') }}" class="chip-selectable">🌿 Coorg</a>
-              <a href="{{ url_for('planner.new_trip', destination='Chikmagalur', source='Bengaluru') }}" class="chip-selectable">☕ Chikmagalur</a>
-              <a href="{{ url_for('planner.new_trip', destination='Samse', source='Hubballi') }}" class="chip-selectable">🍃 Samse</a>
-              <a href="{{ url_for('planner.new_trip', destination='Goa', source='Mumbai') }}" class="chip-selectable">🏖️ Goa</a>
-              <a href="{{ url_for('planner.new_trip', destination='Manali', source='Delhi') }}" class="chip-selectable">🏔️ Manali</a>
-              <a href="{{ url_for('planner.new_trip', destination='Hampi', source='Bengaluru') }}" class="chip-selectable">🛕 Hampi</a>
+              <a href="{{ url_for('main.launchpad', destination='Coorg', source='Bengaluru') }}" class="chip-selectable">🌿 Coorg</a>
+              <a href="{{ url_for('main.launchpad', destination='Chikmagalur', source='Bengaluru') }}" class="chip-selectable">☕ Chikmagalur</a>
+              <a href="{{ url_for('main.launchpad', destination='Samse', source='Hubballi') }}" class="chip-selectable">🍃 Samse</a>
+              <a href="{{ url_for('main.launchpad', destination='Goa', source='Mumbai') }}" class="chip-selectable">🏖️ Goa</a>
+              <a href="{{ url_for('main.launchpad', destination='Manali', source='Delhi') }}" class="chip-selectable">🏔️ Manali</a>
+              <a href="{{ url_for('main.launchpad', destination='Hampi', source='Bengaluru') }}" class="chip-selectable">🛕 Hampi</a>
             </div>
           </form>
         </div>
@@ -793,7 +793,7 @@
       <div class="lgc-hud-top">
         <h3 id="lgcActiveTitle" class="lgc-active-title">Coorg</h3>
         <p id="lgcActiveSubtitle" class="lgc-active-subtitle">Karnataka · Coffee &amp; Waterfalls · From ₹8,500 / person</p>
-        <a id="lgcActivePlanBtn" href="{{ url_for('planner.new_trip', destination='Coorg', source='Bengaluru') }}" class="lgc-plan-cta-btn">
+        <a id="lgcActivePlanBtn" href="{{ url_for('main.launchpad', destination='Coorg', source='Bengaluru') }}" class="lgc-plan-cta-btn">
           <i class="bi bi-compass me-1"></i>Plan Trip to Coorg →
         </a>
       </div>
@@ -840,7 +840,7 @@
         Generate complete day-by-day sightseeing schedules, verified Base Camp homestays, and multimodal transit in seconds.
       </p>
       <div class="d-flex flex-wrap justify-content-center gap-3">
-        <a href="{{ url_for('planner.new_trip') }}" class="btn-turquoise px-4 py-3">
+        <a href="{{ url_for('main.launchpad') }}" class="btn-turquoise px-4 py-3">
           <i class="bi bi-sparkles me-1"></i>Launch AI Travel Planner
         </a>
         <a href="{{ url_for('planner.wizard') }}" class="btn-outline-navy text-white border-light px-4 py-3">
@@ -1085,7 +1085,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.8",
           src: "https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Coorg', source='Bengaluru') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Coorg', source='Bengaluru') }}"
         },
         {
           title: "Srinagar & Dal Lake",
@@ -1094,7 +1094,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.9",
           src: "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Srinagar', source='Delhi') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Srinagar', source='Delhi') }}"
         },
         {
           title: "Agra (Taj Mahal)",
@@ -1103,7 +1103,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.9",
           src: "https://images.unsplash.com/photo-1564507592333-c60657eea523?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Agra', source='Delhi') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Agra', source='Delhi') }}"
         },
         {
           title: "Jaipur",
@@ -1112,7 +1112,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.8",
           src: "https://images.unsplash.com/photo-1599661046289-e31897846e41?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Jaipur', source='Delhi') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Jaipur', source='Delhi') }}"
         },
         {
           title: "Chikmagalur",
@@ -1121,7 +1121,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.7",
           src: "https://images.unsplash.com/photo-1588714477688-cf28a50e94f7?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Chikmagalur', source='Bengaluru') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Chikmagalur', source='Bengaluru') }}"
         },
         {
           title: "Hampi",
@@ -1130,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.9",
           src: "https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Hampi', source='Bengaluru') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Hampi', source='Bengaluru') }}"
         },
         {
           title: "South Goa",
@@ -1139,7 +1139,7 @@ document.addEventListener('DOMContentLoaded', function () {
           rating: "⭐ 4.8",
           src: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=900&h=1200&q=85&auto=format&fit=crop",
           aspect: 0.75,
-          planUrl: "{{ url_for('planner.new_trip', destination='Goa', source='Mumbai') }}"
+          planUrl: "{{ url_for('main.launchpad', destination='Goa', source='Mumbai') }}"
         }
       ];
 

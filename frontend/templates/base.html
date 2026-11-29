@@ -154,7 +154,7 @@
   {% set is_inside_account = (
        endpoint.startswith('admin.') or 
        endpoint.startswith('auth.') or 
-       endpoint in ['main.dashboard', 'planner.wizard', 'planner.launchpad', 'planner.saved_trips', 'planner.view_trip', 'planner.new_trip']
+       endpoint in ['main.dashboard', 'planner.wizard', 'planner.launchpad', 'planner.saved_trips', 'planner.view_trip', 'main.launchpad']
      ) %}
   {% if is_inside_account %}
     <!-- Ultra-slim minimal account footer (reduced to subtle 28px single line) -->
@@ -203,11 +203,11 @@
             <div class="col-6 col-md-4 col-lg-3">
               <div class="footer-col-heading">Iconic Hubs</div>
               <ul class="footer-nav-list">
-                <li><a href="{{ url_for('planner.new_trip', destination='Coorg', source='Bengaluru') }}" class="footer-nav-link">🌿 Coorg</a></li>
-                <li><a href="{{ url_for('planner.new_trip', destination='Chikmagalur', source='Bengaluru') }}" class="footer-nav-link">☕ Chikmagalur</a></li>
-                <li><a href="{{ url_for('planner.new_trip', destination='Hampi', source='Bengaluru') }}" class="footer-nav-link">🏛️ Hampi</a></li>
-                <li><a href="{{ url_for('planner.new_trip', destination='Goa', source='Mumbai') }}" class="footer-nav-link">🏖️ South Goa</a></li>
-                <li class="d-none d-md-block"><a href="{{ url_for('planner.new_trip', destination='Manali', source='Delhi') }}" class="footer-nav-link">🏔️ Manali</a></li>
+                <li><a href="{{ url_for('main.launchpad', destination='Coorg', source='Bengaluru') }}" class="footer-nav-link">🌿 Coorg</a></li>
+                <li><a href="{{ url_for('main.launchpad', destination='Chikmagalur', source='Bengaluru') }}" class="footer-nav-link">☕ Chikmagalur</a></li>
+                <li><a href="{{ url_for('main.launchpad', destination='Hampi', source='Bengaluru') }}" class="footer-nav-link">🏛️ Hampi</a></li>
+                <li><a href="{{ url_for('main.launchpad', destination='Goa', source='Mumbai') }}" class="footer-nav-link">🏖️ South Goa</a></li>
+                <li class="d-none d-md-block"><a href="{{ url_for('main.launchpad', destination='Manali', source='Delhi') }}" class="footer-nav-link">🏔️ Manali</a></li>
               </ul>
             </div>
 
