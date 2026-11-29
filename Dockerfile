@@ -22,4 +22,4 @@ RUN mkdir -p /app/backend/database /app/backend/pdf_reports /app/backend/uploads
 USER user
 EXPOSE 7860
 
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:7860", "--timeout", "120", "app:create_app('production')"]
+CMD ["sh", "-c", "gunicorn -w 2 -b 0.0.0.0:${PORT:-7860} --timeout 120 \"app:create_app('production')\""]
