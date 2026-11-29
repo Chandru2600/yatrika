@@ -303,16 +303,16 @@
 <section class="py-5" style="background: #ffffff;" id="planningModesHub">
   <div class="container py-3">
     <div class="text-center max-w-700 mx-auto mb-5">
-      <span class="badge-tag badge-tag-turquoise mb-2">Two Ways to Plan</span>
+      <span class="badge-tag badge-tag-turquoise mb-2">Three Ways to Plan</span>
       <h2 class="text-navy fw-extrabold mb-2">How Would You Like to Plan Your Journey?</h2>
       <p class="text-muted small">
-        Whether you want an instant 30-second schedule synthesized by AI or total hands-on control over your stays, trains, and sights, Yatrika adapts to you.
+        Whether you want an instant 30-second schedule synthesized by AI, total hands-on studio control, or live-verified hotels and hostels, Yatrika adapts to you.
       </p>
     </div>
 
     <div class="row g-4 justify-content-center">
       <!-- Mode 1: Express Auto-Pilot -->
-      <div class="col-lg-5 col-md-6">
+      <div class="col-lg-4 col-md-6">
         <div class="plan-compare-card card-express">
           <div>
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -355,7 +355,7 @@
       </div>
 
       <!-- Mode 2: Custom Studio -->
-      <div class="col-lg-5 col-md-6">
+      <div class="col-lg-4 col-md-6">
         <div class="plan-compare-card card-studio">
           <div>
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -392,6 +392,49 @@
           <div class="pt-3 border-top">
             <a href="{{ url_for('main.launchpad') }}?mode=studio" class="btn btn-outline-navy w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center" style="border-color: #FF6B5A; color: #FF6B5A;">
               <i class="bi bi-sliders2 me-2"></i> Open Custom Studio →
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode 3: Stay Manager -->
+      <div class="col-lg-4 col-md-6">
+        <div class="plan-compare-card h-100 d-flex flex-column justify-content-between" style="border-top: 3px solid #0284C7;">
+          <div>
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div class="icon-box-md" style="background: rgba(2, 132, 199, 0.12); color: #0284C7;">
+                <i class="bi bi-building-check fs-4"></i>
+              </div>
+              <span class="badge rounded-pill px-3 py-1 fw-bold" style="background: rgba(2, 132, 199, 0.12); color: #0284C7; font-size: 0.72rem; letter-spacing: 0.04em;">
+                🏨 LIVE STAY SEARCH · STAY MANAGER
+              </span>
+            </div>
+            <h3 class="fw-extrabold text-navy mb-2">🏨 Stay Manager</h3>
+            <p class="text-muted small mb-4">
+              Best for travelers who want live-verified hotels, hostels, and authentic door-to-door transit before locking in their trip.
+            </p>
+            <ul class="list-unstyled d-flex flex-column gap-3 mb-4 small">
+              <li class="d-flex align-items-start gap-2">
+                <i class="bi bi-check-circle-fill mt-1 flex-shrink-0" style="color: #0284C7;"></i>
+                <span><strong>Live-Verified Stays</strong> — Real hotels and hostels cross-checked via OpenStreetMap &amp; Geoapify, never closed or phantom listings.</span>
+              </li>
+              <li class="d-flex align-items-start gap-2">
+                <i class="bi bi-check-circle-fill mt-1 flex-shrink-0" style="color: #0284C7;"></i>
+                <span><strong>No PG / Dorm Noise</strong> — Automatically filters out student PGs, lodges, and permanently closed properties.</span>
+              </li>
+              <li class="d-flex align-items-start gap-2">
+                <i class="bi bi-check-circle-fill mt-1 flex-shrink-0" style="color: #0284C7;"></i>
+                <span><strong>Per-Person &amp; Day Split</strong> — Clear estimated nightly tariffs with transparent per-person cost breakdowns.</span>
+              </li>
+              <li class="d-flex align-items-start gap-2">
+                <i class="bi bi-check-circle-fill mt-1 flex-shrink-0" style="color: #0284C7;"></i>
+                <span><strong>Direct Booking &amp; Transit Links</strong> — Jump straight to Google Maps, Booking.com, MakeMyTrip, and verified IRCTC/bus options.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="pt-3 border-top">
+            <a href="{{ url_for('stay_routes.stay_manager_view') }}" class="btn btn-outline-navy w-100 py-3 fw-bold d-inline-flex align-items-center justify-content-center" style="border-color: #0284C7; color: #0284C7;">
+              <i class="bi bi-building-check me-2"></i> Open Stay Manager →
             </a>
           </div>
         </div>
