@@ -4,51 +4,144 @@
 
 {% block extra_css %}
 <link href="{{ url_for('static', filename='css/stay_manager.css') }}" rel="stylesheet" />
+<link href="https://unpkg.com/maplibre-gl@4.1.2/dist/maplibre-gl.css" rel="stylesheet" />
 <style>
-  .transport-tabs-bar {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .transport-mode-tab {
-    flex: 1 1 140px;
+  .d2d-studio-shell {
     background: #ffffff;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 14px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  }
+  .d2d-mode-tabs {
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .d2d-tab-btn {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 12px;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 7px;
     cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0f172a;
     transition: all 0.2s ease;
-    text-align: left;
   }
-  .transport-mode-tab:hover {
+  .d2d-tab-btn:hover {
     border-color: #14b8a6;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    background: #f0fdfa;
   }
-  .transport-mode-tab.active {
+  .d2d-tab-btn.active {
     background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
     border-color: #2dd4bf;
     color: #ffffff;
-    box-shadow: 0 8px 22px rgba(20, 184, 166, 0.22);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
   }
-  .transport-mode-tab.active .tab-sub {
-    color: #94a3b8 !important;
+  .tab-fare-chip {
+    background: rgba(20, 184, 166, 0.14);
+    color: #0f766e;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .d2d-tab-btn.active .tab-fare-chip {
+    background: rgba(45, 212, 191, 0.22);
+    color: #2dd4bf;
+  }
+  .d2d-sort-pill {
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .d2d-sort-pill.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #2dd4bf;
+  }
+  .d2d-status-bar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+  }
+  .d2d-live-pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    display: inline-block;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  }
+  .d2d-stepper-wrapper {
+    background: linear-gradient(135deg, #0f172a 0%, #16243b 100%);
+    border-radius: 14px;
+    padding: 12px 16px;
+    color: #ffffff;
+  }
+  .d2d-stepper-track {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  .d2d-wp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .d2d-wp-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(45, 212, 191, 0.18);
+    border: 1px solid rgba(45, 212, 191, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+  .d2d-wp-line {
+    flex: 1;
+    min-width: 24px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(45, 212, 191, 0.7), rgba(56, 189, 248, 0.5));
+  }
+  .d2d-telemetry-card {
+    background: linear-gradient(160deg, #0b1628 0%, #11223b 100%);
+    border-radius: 20px;
+    color: #ffffff;
+    box-shadow: 0 14px 32px rgba(11, 22, 40, 0.22);
+  }
+  .d2d-summary-box {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
   }
   .ticket-option-card {
     background: #ffffff;
     border: 1.5px solid #e2e8f0;
-    border-radius: 18px;
-    padding: 18px 22px;
+    border-radius: 16px;
+    padding: 14px 18px;
     transition: all 0.2s ease;
     cursor: pointer;
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 12px;
   }
   .ticket-option-card:hover {
     border-color: #14b8a6;
@@ -64,7 +157,7 @@
     background: #f8fafc;
     border-radius: 10px;
     padding: 4px 10px;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 700;
     color: #0f172a;
     cursor: pointer;
@@ -150,43 +243,120 @@
         </div>
       </div>
 
-      <!-- Mode Selector Tabs -->
-      <div class="transport-tabs-bar mb-4" id="transportTabs">
-        <button type="button" class="transport-mode-tab active" data-mode="train" onclick="loadTransportMode('train', this)">
-          <span class="fs-3">🚆</span>
-          <div>
-            <div class="fw-bold small">Train (IRCTC)</div>
-            <div class="extra-small text-muted tab-sub">Express &amp; Superfast Rail</div>
-          </div>
-        </button>
-        <button type="button" class="transport-mode-tab" data-mode="bus" onclick="loadTransportMode('bus', this)">
-          <span class="fs-3">🚌</span>
-          <div>
-            <div class="fw-bold small">Bus &amp; Sleeper</div>
-            <div class="extra-small text-muted tab-sub">RTC &amp; AC Volvo Fleet</div>
-          </div>
-        </button>
-        <button type="button" class="transport-mode-tab" data-mode="car" onclick="loadTransportMode('car', this)">
-          <span class="fs-3">🚗</span>
-          <div>
-            <div class="fw-bold small">Cab / Drive</div>
-            <div class="extra-small text-muted tab-sub">Direct Doorstep Pickup</div>
-          </div>
-        </button>
-        <button type="button" class="transport-mode-tab" data-mode="flight" onclick="loadTransportMode('flight', this)">
-          <span class="fs-3">✈️</span>
-          <div>
-            <div class="fw-bold small">Flight</div>
-            <div class="extra-small text-muted tab-sub">Fastest Air Transit</div>
-          </div>
-        </button>
-      </div>
+      <!-- Door-to-Door Studio Grid (Matches Step Studio Stage 2) -->
+      <div class="row g-3">
+        <!-- Left 8 Cols: Mode Tabs, Filters, Stepper & Boarding Pass Cards -->
+        <div class="col-lg-8 d-flex flex-column">
+          <div class="d2d-studio-shell d-flex flex-column h-100">
+            <!-- Multimodal Segmented Tabs & Filter Bar -->
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+              <div class="d2d-mode-tabs" role="tablist" id="transportTabs">
+                <button type="button" class="d2d-tab-btn transport-mode-tab active" data-mode="train" onclick="loadTransportMode('train', this)">
+                  <span>🚆</span>
+                  <span>Train + Cab</span>
+                  <span class="tab-fare-chip" id="badge_train_fare">₹...</span>
+                </button>
+                <button type="button" class="d2d-tab-btn transport-mode-tab" data-mode="bus" onclick="loadTransportMode('bus', this)">
+                  <span>🚌</span>
+                  <span>Bus</span>
+                  <span class="tab-fare-chip" id="badge_bus_fare">₹...</span>
+                </button>
+                <button type="button" class="d2d-tab-btn transport-mode-tab" data-mode="car" onclick="loadTransportMode('car', this)">
+                  <span>🚗</span>
+                  <span>Cab / Drive</span>
+                  <span class="tab-fare-chip" id="badge_car_fare">₹...</span>
+                </button>
+                <button type="button" class="d2d-tab-btn transport-mode-tab" data-mode="flight" onclick="loadTransportMode('flight', this)">
+                  <span>✈️</span>
+                  <span>Flight + Cab</span>
+                  <span class="tab-fare-chip" id="badge_flight_fare">₹...</span>
+                </button>
+              </div>
 
-      <!-- Schedules List Container -->
-      <div id="transportOptionsContainer" class="d-flex flex-column gap-3 mb-5">
-        <div class="text-center py-5 bg-white rounded-4 border">
-          <div class="spinner-border text-turquoise mb-2" role="status"></div>
-          <div class="small fw-semibold text-muted">Fetching live transport options from {{ source }} to {{ destination }}...</div>
+              <!-- Sort & Time Filters -->
+              <div class="d-flex align-items-center gap-1 flex-wrap">
+                <button type="button" class="d2d-sort-pill active" id="sort_cheap" onclick="setTransitSort('cheap', this)">
+                  <i class="bi bi-tag-fill me-1"></i>Low Fare
+                </button>
+                <button type="button" class="d2d-sort-pill" id="sort_fast" onclick="setTransitSort('fast', this)">
+                  <i class="bi bi-lightning-charge-fill me-1"></i>Fastest
+                </button>
+                <span class="text-muted extra-small mx-1 d-none d-sm-inline">|</span>
+                <button type="button" class="d2d-sort-pill active" onclick="setTimeFilter('all', this)">All Times</button>
+                <button type="button" class="d2d-sort-pill" onclick="setTimeFilter('morning', this)">🌅 Morning</button>
+                <button type="button" class="d2d-sort-pill" onclick="setTimeFilter('afternoon', this)">☀️ Afternoon</button>
+                <button type="button" class="d2d-sort-pill" onclick="setTimeFilter('overnight', this)">🌙 Overnight</button>
+              </div>
+            </div>
+
+            <!-- Compact Active Route Status Bar -->
+            <div class="d2d-status-bar d-flex justify-content-between align-items-center px-3 py-2 mb-3">
+              <div class="d-flex align-items-center gap-2 overflow-hidden">
+                <span class="d2d-live-pulse"></span>
+                <span class="fw-bold text-navy extra-small text-truncate" id="transitActiveName">
+                  <i class="bi bi-check-circle-fill text-success me-1"></i> Select an option below
+                </span>
+                <span class="text-muted extra-small d-none d-md-inline" id="transitActiveSummary">Door-to-door transit to {{ stay.name }}</span>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <strong class="text-success small" id="transitCost">₹0</strong>
+                <span class="text-muted extra-small" id="transitCostPerPerson">/ person</span>
+              </div>
+            </div>
+
+            <!-- Visual Door-to-Door Waypoint Stepper Track -->
+            <div id="d2dStepperContainer" class="d2d-stepper-wrapper mb-3"></div>
+
+            <!-- Boarding Pass Ticket Cards -->
+            <div id="transportOptionsContainer" class="d-flex flex-column gap-3 mb-2">
+              <div class="text-center py-5 bg-light rounded-4 border">
+                <div class="spinner-border text-turquoise mb-2" role="status"></div>
+                <div class="small fw-semibold text-muted">Fetching live door-to-door options from {{ source }} to {{ destination }}...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right 4 Cols: Journey Telemetry & Live Door-to-Door Map -->
+        <div class="col-lg-4 d-flex flex-column">
+          <div class="d2d-telemetry-card p-3 d-flex flex-column gap-2 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="extra-small fw-bold text-uppercase text-white-50"><i class="bi bi-compass text-turquoise me-1"></i> Journey Telemetry</span>
+              <span class="badge bg-success-subtle text-success extra-small fw-bold">Live Map</span>
+            </div>
+
+            <!-- Live MapLibre Door-to-Door Map -->
+            <div id="stayTransitMap" style="height: 210px; border-radius: 14px; overflow: hidden; background: #0f172a; border: 1px solid rgba(255,255,255,0.12);"></div>
+
+            <div class="p-2 rounded-3 d2d-summary-box">
+              <div class="extra-small text-white-50"><i class="bi bi-building me-1"></i> Base Camp Stay:</div>
+              <div class="fw-bold text-white small text-truncate">{{ stay.name }}</div>
+              <div class="extra-small text-turquoise fw-bold">₹{{ "{:,}".format(stay.price_per_person_day|int) }} / person / day</div>
+            </div>
+
+            <div class="p-2 rounded-3 d2d-summary-box">
+              <div class="extra-small text-white-50"><i class="bi bi-signpost-split me-1"></i> Confirmed Transit:</div>
+              <div class="fw-bold text-white small text-truncate" id="tSummaryTransitName">Select an option</div>
+              <div class="extra-small text-warning fw-bold" id="tSummaryTransitCost">₹0 / person</div>
+            </div>
+
+            <div class="p-2 rounded-3 d2d-summary-box">
+              <div class="extra-small text-white-50 mb-1 fw-bold text-uppercase"><i class="bi bi-bezier2 me-1"></i> Transfer Milestones</div>
+              <div id="tSummaryLegsList" class="extra-small text-white-50">
+                Pick a transit route to view verified door-to-door transfer points.
+              </div>
+            </div>
+
+            <div class="p-2 rounded-3" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25);">
+              <div class="text-success extra-small fw-bold"><i class="bi bi-shield-check me-1"></i> Door-to-Door Guaranteed</div>
+              <div class="text-white-50" style="font-size: 0.7rem;">Arrival transfer ({{ stay.distance_km }} km, ~{{ stay.drive_mins }}m) synced to your stay.</div>
+            </div>
+
+            <button type="button" id="telemetryContinueBtn" class="btn btn-launch-gradient w-100 py-2 fw-bold text-white mt-auto d-none" onclick="proceedToStaySummary()">
+              <span>Continue to Stay Summary</span>
+              <i class="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -218,6 +388,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://unpkg.com/maplibre-gl@4.1.2/dist/maplibre-gl.js"></script>
 <script>
 const STAY_CTX = {
   source: {{ source|tojson }},
@@ -233,10 +404,82 @@ const STAY_CTX = {
 let activeMode = 'train';
 let selectedTransport = null;
 let cachedTransitResponse = null;
+let activeSort = 'cheap';
+let activeTimeFilter = 'all';
+let transitMapInstance = null;
 
 document.addEventListener('DOMContentLoaded', () => {
   loadTransportMode('train', document.querySelector('.transport-mode-tab[data-mode="train"]'));
 });
+
+function setTransitSort(sortType, btn) {
+  activeSort = sortType;
+  document.querySelectorAll('#sort_cheap, #sort_fast').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (cachedTransitResponse) renderTransportOptions(activeMode, cachedTransitResponse);
+}
+
+function setTimeFilter(timeBucket, btn) {
+  activeTimeFilter = timeBucket;
+  document.querySelectorAll('.d2d-sort-pill:not(#sort_cheap):not(#sort_fast)').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (cachedTransitResponse) renderTransportOptions(activeMode, cachedTransitResponse);
+}
+
+function initDoorToDoorMap(data) {
+  const mapEl = document.getElementById('stayTransitMap');
+  if (!mapEl || typeof maplibregl === 'undefined' || transitMapInstance) return;
+
+  const sLat = parseFloat(STAY_CTX.stay?.lat || data?.dest_coords?.lat || 12.9716);
+  const sLon = parseFloat(STAY_CTX.stay?.lon || data?.dest_coords?.lon || 77.5946);
+  const srcLat = parseFloat(data?.source_coords?.lat || sLat);
+  const srcLon = parseFloat(data?.source_coords?.lon || sLon);
+
+  transitMapInstance = new maplibregl.Map({
+    container: 'stayTransitMap',
+    style: 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json',
+    center: [(srcLon + sLon) / 2, (srcLat + sLat) / 2],
+    zoom: 5,
+    interactive: true
+  });
+
+  transitMapInstance.on('load', () => {
+    const srcEl = document.createElement('div');
+    srcEl.innerHTML = '📍';
+    srcEl.style.fontSize = '20px';
+    new maplibregl.Marker({ element: srcEl })
+      .setLngLat([srcLon, srcLat])
+      .setPopup(new maplibregl.Popup({ offset: 12 }).setText(`Origin: ${STAY_CTX.source}`))
+      .addTo(transitMapInstance);
+
+    const dstEl = document.createElement('div');
+    dstEl.innerHTML = '🏨';
+    dstEl.style.fontSize = '20px';
+    new maplibregl.Marker({ element: dstEl })
+      .setLngLat([sLon, sLat])
+      .setPopup(new maplibregl.Popup({ offset: 12 }).setText(`Stay: ${STAY_CTX.stay?.name || STAY_CTX.destination}`))
+      .addTo(transitMapInstance);
+
+    transitMapInstance.addSource('d2d-route', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: [[srcLon, srcLat], [sLon, sLat]] }
+      }
+    });
+    transitMapInstance.addLayer({
+      id: 'd2d-route-line',
+      type: 'line',
+      source: 'd2d-route',
+      paint: { 'line-color': '#14b8a6', 'line-width': 3.5, 'line-dasharray': [2, 1.5] }
+    });
+
+    const bounds = new maplibregl.LngLatBounds();
+    bounds.extend([srcLon, srcLat]);
+    bounds.extend([sLon, sLat]);
+    transitMapInstance.fitBounds(bounds, { padding: 40, maxZoom: 12, duration: 600 });
+  });
+}
 
 async function loadTransportMode(mode, btnEl) {
   activeMode = mode;
@@ -289,14 +532,60 @@ function updateModeTabLabels(data) {
   if (flightTab && distKm > 0 && distKm < 160) {
     flightTab.style.display = 'none';
   }
-  if (data.is_local) {
-    const trainSub = document.querySelector('.transport-mode-tab[data-mode="train"] .tab-sub');
-    const busSub = document.querySelector('.transport-mode-tab[data-mode="bus"] .tab-sub');
-    const carSub = document.querySelector('.transport-mode-tab[data-mode="car"] .tab-sub');
-    if (trainSub) trainSub.textContent = 'Metro & Suburban Rail';
-    if (busSub) busSub.textContent = 'City Express & AC Volvo';
-    if (carSub) carSub.textContent = 'Auto, Mini, Sedan & SUV';
-  }
+  const trav = Math.max(1, parseInt(STAY_CTX.travelers) || 1);
+  ['train', 'bus', 'car', 'flight'].forEach(m => {
+    const md = data?.all_options?.[m] || {};
+    const badge = document.getElementById(`badge_${m}_fare`);
+    if (!badge) return;
+    if (md.available === false) {
+      badge.textContent = 'N/A';
+      return;
+    }
+    let minFare = md.min_fare_per_seat || md.fare_per_traveler || 0;
+    if (!minFare && Array.isArray(md.schedules) && md.schedules.length) {
+      minFare = md.schedules[0].fare_per_seat || md.schedules[0].price_per_seat || 0;
+    }
+    if (m === 'car' && minFare > 0 && !md.schedules?.[0]?.fare_per_seat) {
+      minFare = Math.round(minFare / trav);
+    }
+    badge.textContent = minFare > 0 ? `₹${Math.round(minFare).toLocaleString('en-IN')}` : 'Check';
+  });
+  initDoorToDoorMap(data);
+}
+
+function renderD2DStepper(mode, modeData) {
+  const el = document.getElementById('d2dStepperContainer');
+  if (!el) return;
+  const icon = mode === 'train' ? '🚆' : mode === 'bus' ? '🚌' : mode === 'flight' ? '✈️' : '🚗';
+  const originHub = modeData?.origin_station || modeData?.origin_hub || STAY_CTX.source;
+  const destHub = modeData?.dest_station || modeData?.dest_hub || STAY_CTX.destination;
+  const stayName = STAY_CTX.stay?.name || 'Selected Stay';
+  const lastDist = STAY_CTX.stay?.distance_km || '—';
+  const lastMins = STAY_CTX.stay?.drive_mins || '—';
+
+  el.innerHTML = `
+    <div class="d2d-stepper-track">
+      <div class="d2d-wp">
+        <div class="d2d-wp-dot">📍</div>
+        <div><div class="extra-small text-white-50">Origin</div><div class="extra-small fw-bold text-truncate" style="max-width:110px;">${escapeHtml(STAY_CTX.source)}</div></div>
+      </div>
+      <div class="d2d-wp-line"></div>
+      <div class="d2d-wp">
+        <div class="d2d-wp-dot">${icon}</div>
+        <div><div class="extra-small text-white-50">Main Transit</div><div class="extra-small fw-bold text-truncate" style="max-width:130px;">${escapeHtml(originHub)}</div></div>
+      </div>
+      <div class="d2d-wp-line"></div>
+      <div class="d2d-wp">
+        <div class="d2d-wp-dot">🚕</div>
+        <div><div class="extra-small text-white-50">Arrival Transfer</div><div class="extra-small fw-bold text-truncate" style="max-width:130px;">${escapeHtml(destHub)} (~${lastMins}m)</div></div>
+      </div>
+      <div class="d2d-wp-line"></div>
+      <div class="d2d-wp">
+        <div class="d2d-wp-dot">🏨</div>
+        <div><div class="extra-small text-white-50">Stay (${lastDist} km)</div><div class="extra-small fw-bold text-truncate" style="max-width:120px;">${escapeHtml(stayName)}</div></div>
+      </div>
+    </div>
+  `;
 }
 
 function renderTransportOptions(mode, data) {
@@ -326,6 +615,8 @@ function renderTransportOptions(mode, data) {
     return;
   }
 
+  renderD2DStepper(mode, modeData);
+
   const normalized = schedules.map(item => {
     let fare = item.fare_per_seat || item.price_per_seat || modeData.min_fare_per_seat || 0;
     if (mode === 'car' && fare > 0) {
@@ -345,7 +636,28 @@ function renderTransportOptions(mode, data) {
     };
   });
 
-  renderCardsHtml(normalized, mode, data.data_source, distKm);
+  // Apply time-of-day filter & sort
+  const parseHour = (depStr) => {
+    const m = String(depStr || '').match(/(\d{1,2}):(\d{2})/);
+    return m ? parseInt(m[1], 10) : 9;
+  };
+  const parseDurMins = (durStr) => {
+    const h = String(durStr || '').match(/(\d+)\s*h/i);
+    const m = String(durStr || '').match(/(\d+)\s*m/i);
+    return (h ? parseInt(h[1], 10) * 60 : 0) + (m ? parseInt(m[1], 10) : 0) || 9999;
+  };
+  let filtered = normalized.filter(it => {
+    if (activeTimeFilter === 'all') return true;
+    const hr = parseHour(it.departure);
+    if (activeTimeFilter === 'morning') return hr >= 5 && hr < 12;
+    if (activeTimeFilter === 'afternoon') return hr >= 12 && hr < 18;
+    if (activeTimeFilter === 'overnight') return hr >= 18 || hr < 5;
+    return true;
+  });
+  if (!filtered.length) filtered = normalized;
+  filtered.sort((a, b) => activeSort === 'fast' ? (parseDurMins(a.duration) - parseDurMins(b.duration)) : (a.fare - b.fare));
+
+  renderCardsHtml(filtered, mode, data.data_source, distKm);
 }
 
 function renderCardsHtml(items, mode, dataSource, distKm) {
@@ -425,6 +737,28 @@ function selectTransportOption(idx, mode, title, fare, dep, arr, dur, details) {
   document.getElementById('dockTransportTiming').textContent = `${dep} ➔ ${arr} (${dur})`;
   document.getElementById('dockTransportFare').textContent = `₹${Number(fare).toLocaleString('en-IN')}`;
   document.getElementById('stickyTransportDock').classList.remove('d-none');
+
+  const activeNameEl = document.getElementById('transitActiveName');
+  const activeSumEl = document.getElementById('transitActiveSummary');
+  const costEl = document.getElementById('transitCost');
+  const tNameEl = document.getElementById('tSummaryTransitName');
+  const tCostEl = document.getElementById('tSummaryTransitCost');
+  const tLegsEl = document.getElementById('tSummaryLegsList');
+  const telBtn = document.getElementById('telemetryContinueBtn');
+
+  if (activeNameEl) activeNameEl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> ${escapeHtml(title)}`;
+  if (activeSumEl) activeSumEl.textContent = `${dep} ➔ ${arr} (${dur})`;
+  if (costEl) costEl.textContent = `₹${Number(fare).toLocaleString('en-IN')}`;
+  if (tNameEl) tNameEl.textContent = `${mode.toUpperCase()} • ${title}`;
+  if (tCostEl) tCostEl.textContent = `₹${Number(fare).toLocaleString('en-IN')} / person (${dep} ➔ ${arr})`;
+  if (tLegsEl) {
+    tLegsEl.innerHTML = `
+      <div>1. Depart <strong>${escapeHtml(STAY_CTX.source)}</strong> (${escapeHtml(dep)})</div>
+      <div>2. Arrive <strong>${escapeHtml(STAY_CTX.destination)}</strong> (${escapeHtml(arr)})</div>
+      <div>3. Local transfer to <strong>${escapeHtml(STAY_CTX.stay?.name || 'Stay')}</strong> (~${STAY_CTX.stay?.drive_mins || 10}m)</div>
+    `;
+  }
+  if (telBtn) telBtn.classList.remove('d-none');
 }
 
 function proceedToStaySummary() {

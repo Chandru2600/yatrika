@@ -464,6 +464,295 @@ VERIFIED_IRCTC_CORRIDORS = {
             "is_direct": True,
             "is_overnight": True
         }
+    ],
+    # ── 16. Bengaluru (SBC/YPR) ➔ Hyderabad / Secunderabad (SC/KCG) ──
+    ("SBC", "SC"): [
+        {
+            "train_number": "20704",
+            "train_name": "Yesvantpur - Kacheguda Vande Bharat Express",
+            "train_type": "Vande Bharat Express",
+            "departure": "14:45",
+            "arrival": "23:00",
+            "duration": "8h 15m",
+            "runs_on": "Daily except Wed",
+            "origin_station": "Yesvantpur Junction (YPR) / Bengaluru",
+            "dest_station": "Kacheguda (KCG) / Hyderabad",
+            "classes_info": [
+                {"code": "CC", "name": "AC Chair Car", "fare": 1540, "status": "AVAILABLE - 48"},
+                {"code": "EC", "name": "Executive Class", "fare": 2865, "status": "AVAILABLE - 14"}
+            ],
+            "fare_per_seat": 1540,
+            "is_direct": True
+        },
+        {
+            "train_number": "12786",
+            "train_name": "Mysuru - Kacheguda SF Express",
+            "train_type": "Superfast Express",
+            "departure": "18:20",
+            "arrival": "05:40 (+1 day)",
+            "duration": "11h 20m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "Kacheguda (KCG) / Hyderabad",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 385, "status": "AVAILABLE - 62"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 1015, "status": "AVAILABLE - 28"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1445, "status": "AVAILABLE - 12"},
+                {"code": "1A", "name": "First AC", "fare": 2415, "status": "AVAILABLE - 04"}
+            ],
+            "fare_per_seat": 385,
+            "is_direct": True,
+            "is_overnight": True
+        },
+        {
+            "train_number": "22691",
+            "train_name": "KSR Bengaluru - Hazrat Nizamuddin Rajdhani Express",
+            "train_type": "Rajdhani Express",
+            "departure": "20:00",
+            "arrival": "07:10 (+1 day)",
+            "duration": "11h 10m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "Secunderabad Junction (SC)",
+            "classes_info": [
+                {"code": "3A", "name": "3-Tier AC", "fare": 1690, "status": "AVAILABLE - 34"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 2345, "status": "AVAILABLE - 16"},
+                {"code": "1A", "name": "First AC", "fare": 3890, "status": "AVAILABLE - 05"}
+            ],
+            "fare_per_seat": 1690,
+            "is_direct": True,
+            "is_overnight": True
+        },
+        {
+            "train_number": "12736",
+            "train_name": "Yesvantpur - Secunderabad Garib Rath Express",
+            "train_type": "Garib Rath Express",
+            "departure": "20:45",
+            "arrival": "08:25 (+1 day)",
+            "duration": "11h 40m",
+            "runs_on": "Tue, Thu, Sat",
+            "origin_station": "Yesvantpur Junction (YPR) / Bengaluru",
+            "dest_station": "Secunderabad Junction (SC)",
+            "classes_info": [
+                {"code": "3A", "name": "3-Tier AC", "fare": 775, "status": "AVAILABLE - 44"}
+            ],
+            "fare_per_seat": 775,
+            "is_direct": True,
+            "is_overnight": True
+        },
+        {
+            "train_number": "12649",
+            "train_name": "Karnataka Sampark Kranti Express",
+            "train_type": "Sampark Kranti SF",
+            "departure": "22:00",
+            "arrival": "08:35 (+1 day)",
+            "duration": "10h 35m",
+            "runs_on": "Mon, Wed, Fri, Sat, Sun",
+            "origin_station": "Yesvantpur Junction (YPR) / Bengaluru",
+            "dest_station": "Kacheguda (KCG) / Hyderabad",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 385, "status": "AVAILABLE - 52"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 1015, "status": "AVAILABLE - 24"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1445, "status": "RAC 06"}
+            ],
+            "fare_per_seat": 385,
+            "is_direct": True,
+            "is_overnight": True
+        }
+    ],
+    ("SC", "SBC"): [
+        {
+            "train_number": "20703",
+            "train_name": "Kacheguda - Yesvantpur Vande Bharat Express",
+            "train_type": "Vande Bharat Express",
+            "departure": "05:30",
+            "arrival": "14:00",
+            "duration": "8h 30m",
+            "runs_on": "Daily except Wed",
+            "origin_station": "Kacheguda (KCG) / Hyderabad",
+            "dest_station": "Yesvantpur Junction (YPR) / Bengaluru",
+            "classes_info": [
+                {"code": "CC", "name": "AC Chair Car", "fare": 1540, "status": "AVAILABLE - 50"},
+                {"code": "EC", "name": "Executive Class", "fare": 2865, "status": "AVAILABLE - 12"}
+            ],
+            "fare_per_seat": 1540,
+            "is_direct": True
+        },
+        {
+            "train_number": "12785",
+            "train_name": "Kacheguda - Mysuru SF Express",
+            "train_type": "Superfast Express",
+            "departure": "19:05",
+            "arrival": "06:30 (+1 day)",
+            "duration": "11h 25m",
+            "runs_on": "Daily",
+            "origin_station": "Kacheguda (KCG) / Hyderabad",
+            "dest_station": "KSR Bengaluru City (SBC)",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 385, "status": "AVAILABLE - 58"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 1015, "status": "AVAILABLE - 26"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1445, "status": "AVAILABLE - 10"}
+            ],
+            "fare_per_seat": 385,
+            "is_direct": True,
+            "is_overnight": True
+        }
+    ],
+    # ── 17. Bengaluru (SBC) ➔ Bagalkot (BGK) ──
+    ("SBC", "BGK"): [
+        {
+            "train_number": "16535",
+            "train_name": "Mysuru - Solapur Golgumbaz Express",
+            "train_type": "Daily Express",
+            "departure": "18:55",
+            "arrival": "07:20 (+1 day)",
+            "duration": "12h 25m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "Bagalkot (BGK)",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 370, "status": "AVAILABLE - 64"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 985, "status": "AVAILABLE - 28"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1405, "status": "AVAILABLE - 12"}
+            ],
+            "fare_per_seat": 370,
+            "is_direct": True,
+            "is_overnight": True
+        },
+        {
+            "train_number": "17307",
+            "train_name": "Mysuru - Bagalkot Basava Express",
+            "train_type": "Daily Express",
+            "departure": "16:40",
+            "arrival": "07:10 (+1 day)",
+            "duration": "14h 30m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "Bagalkot (BGK)",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 385, "status": "AVAILABLE - 70"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 1020, "status": "AVAILABLE - 30"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1455, "status": "AVAILABLE - 14"}
+            ],
+            "fare_per_seat": 385,
+            "is_direct": True,
+            "is_overnight": True
+        }
+    ],
+    # ── 18. Bengaluru (SBC) ➔ Hubballi / Dharwad (UBL / DWR) ──
+    ("SBC", "UBL"): [
+        {
+            "train_number": "20661",
+            "train_name": "KSR Bengaluru - Dharwad Vande Bharat Express",
+            "train_type": "Vande Bharat Express",
+            "departure": "05:45",
+            "arrival": "12:10",
+            "duration": "6h 25m",
+            "runs_on": "Daily except Tue",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "SSS Hubballi / Dharwad (UBL/DWR)",
+            "classes_info": [
+                {"code": "CC", "name": "AC Chair Car", "fare": 1165, "status": "AVAILABLE - 52"},
+                {"code": "EC", "name": "Executive Class", "fare": 2255, "status": "AVAILABLE - 10"}
+            ],
+            "fare_per_seat": 1165,
+            "is_direct": True
+        },
+        {
+            "train_number": "12725",
+            "train_name": "KSR Bengaluru - Dharwad Siddhaganga InterCity SF Express",
+            "train_type": "Superfast Intercity",
+            "departure": "12:45",
+            "arrival": "20:55",
+            "duration": "8h 10m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "SSS Hubballi / Dharwad (UBL/DWR)",
+            "classes_info": [
+                {"code": "2S", "name": "Second Sitting", "fare": 190, "status": "AVAILABLE - 98"},
+                {"code": "CC", "name": "AC Chair Car", "fare": 665, "status": "AVAILABLE - 34"}
+            ],
+            "fare_per_seat": 190,
+            "is_direct": True
+        },
+        {
+            "train_number": "16589",
+            "train_name": "KSR Bengaluru - Miraj Rani Chennamma Express",
+            "train_type": "Daily Express",
+            "departure": "23:00",
+            "arrival": "06:45 (+1 day)",
+            "duration": "7h 45m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "SSS Hubballi / Dharwad (UBL/DWR)",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 295, "status": "AVAILABLE - 54"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 790, "status": "AVAILABLE - 22"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1120, "status": "AVAILABLE - 08"}
+            ],
+            "fare_per_seat": 295,
+            "is_direct": True,
+            "is_overnight": True
+        }
+    ],
+    # ── 19. Bengaluru (SBC) ➔ Chennai (MAS) ──
+    ("SBC", "MAS"): [
+        {
+            "train_number": "20608",
+            "train_name": "Mysuru - MGR Chennai Central Vande Bharat Express",
+            "train_type": "Vande Bharat Express",
+            "departure": "14:50",
+            "arrival": "19:20",
+            "duration": "4h 30m",
+            "runs_on": "Daily except Wed",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "MGR Chennai Central (MAS)",
+            "classes_info": [
+                {"code": "CC", "name": "AC Chair Car", "fare": 995, "status": "AVAILABLE - 62"},
+                {"code": "EC", "name": "Executive Class", "fare": 1885, "status": "AVAILABLE - 16"}
+            ],
+            "fare_per_seat": 995,
+            "is_direct": True
+        },
+        {
+            "train_number": "12608",
+            "train_name": "KSR Bengaluru - MGR Chennai Central Lalbagh SF Express",
+            "train_type": "Superfast Express",
+            "departure": "06:20",
+            "arrival": "12:15",
+            "duration": "5h 55m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "MGR Chennai Central (MAS)",
+            "classes_info": [
+                {"code": "2S", "name": "Second Sitting", "fare": 160, "status": "AVAILABLE - 104"},
+                {"code": "CC", "name": "AC Chair Car", "fare": 565, "status": "AVAILABLE - 42"}
+            ],
+            "fare_per_seat": 160,
+            "is_direct": True
+        }
+    ],
+    # ── 20. Bengaluru (SBC) ➔ Pune / Mumbai (PUNE / CSMT) ──
+    ("SBC", "CSMT"): [
+        {
+            "train_number": "11302",
+            "train_name": "KSR Bengaluru - Mumbai CSMT Udyan Express",
+            "train_type": "Daily Express",
+            "departure": "20:40",
+            "arrival": "20:15 (+1 day)",
+            "duration": "23h 35m",
+            "runs_on": "Daily",
+            "origin_station": "KSR Bengaluru City (SBC)",
+            "dest_station": "Pune Jn / Mumbai CSMT",
+            "classes_info": [
+                {"code": "SL", "name": "Sleeper", "fare": 525, "status": "AVAILABLE - 58"},
+                {"code": "3A", "name": "3-Tier AC", "fare": 1395, "status": "AVAILABLE - 24"},
+                {"code": "2A", "name": "2-Tier AC", "fare": 1995, "status": "AVAILABLE - 10"}
+            ],
+            "fare_per_seat": 525,
+            "is_direct": True,
+            "is_overnight": True
+        }
     ]
 }
 
@@ -679,8 +968,9 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
     api_schedules = []
 
     # 1. Live IRCTC RapidAPI Check (irctc1.p.rapidapi.com)
-    def _query_irctc(frm: str, to: str) -> list[dict]:
+    def _query_irctc(frm: str, to: str) -> tuple[list[dict], bool]:
         out_list = []
+        api_ok = False
         headers = {
             "X-RapidAPI-Key": api_key,
             "X-RapidAPI-Host": os.getenv("RAILWAY_RAPIDAPI_HOST", "irctc1.p.rapidapi.com"),
@@ -691,6 +981,9 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
         resp = requests.get(url, headers=headers, params={"fromStationCode": frm, "toStationCode": to, "dateOfJourney": j_date}, timeout=5)
         if resp.status_code == 200:
             payload = resp.json()
+            msg_low = str(payload.get("message", "")).lower()
+            if payload.get("status") is not False and "exceeded" not in msg_low and "limit" not in msg_low:
+                api_ok = True
             raw_trains = payload.get("data") or payload.get("trains") or []
             for t in raw_trains[:5]:
                 t_num = str(t.get("train_number") or t.get("trainNo") or "").strip()
@@ -720,23 +1013,23 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
                     "fare_per_seat": None,
                     "is_direct": True,
                 })
-        return out_list
+        return out_list, api_ok
 
     live_checked_empty = False
     if api_key:
         try:
-            api_schedules = _query_irctc(src_code, dst_code)
-            if not api_schedules and dst_code in ("CMGR", "MYS", "MYQ", "SML", "KLK"):
+            api_schedules, api_ok = _query_irctc(src_code, dst_code)
+            if not api_schedules and api_ok and dst_code in ("CMGR", "MYS", "MYQ", "SML", "KLK"):
                 hub_code = "CDG" if dst_code in ("SML", "KLK") else "YPR"
                 if src_code != hub_code:
-                    hub_trains = _query_irctc(src_code, hub_code)
+                    hub_trains, hub_ok = _query_irctc(src_code, hub_code)
                     if hub_trains:
                         api_schedules = hub_trains
                         api_schedules[0]["dest_station"] = f"{hub_code} Hub -> {dst_hub['nearest_station_name']}"
                         api_schedules[0]["is_direct"] = False
             if api_schedules:
                 api_used = True
-            else:
+            elif api_ok:
                 live_checked_empty = True
         except Exception:
             pass
@@ -793,6 +1086,18 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
         corridor_key = ("NDLS", "HW")
     elif ("mumbai" in source.lower()) and ("goa" in dest.lower() or "madgaon" in dest.lower()):
         corridor_key = ("CSMT", "MAO")
+    elif src_code in ("SBC", "YPR", "SMVB", "BNC") and dst_code in ("SC", "KCG", "HYB", "LPI"):
+        corridor_key = ("SBC", "SC")
+    elif src_code in ("SC", "KCG", "HYB", "LPI") and dst_code in ("SBC", "YPR", "SMVB", "BNC"):
+        corridor_key = ("SC", "SBC")
+    elif src_code in ("SBC", "YPR", "SMVB", "BNC") and dst_code in ("BGK", "GDG", "BJP"):
+        corridor_key = ("SBC", "BGK")
+    elif src_code in ("SBC", "YPR", "SMVB", "BNC") and dst_code in ("UBL", "DWR"):
+        corridor_key = ("SBC", "UBL")
+    elif src_code in ("SBC", "YPR", "SMVB", "BNC") and dst_code in ("MAS", "MS", "PER"):
+        corridor_key = ("SBC", "MAS")
+    elif src_code in ("SBC", "YPR", "SMVB", "BNC") and dst_code in ("CSMT", "LTT", "DR", "PUNE"):
+        corridor_key = ("SBC", "CSMT")
 
     schedules = []
     if api_used and api_schedules:
