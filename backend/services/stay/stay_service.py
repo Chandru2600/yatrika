@@ -193,20 +193,21 @@ _VALID_ACCOM_VALUES = {
 
 def _query_photon_nearby_stays(dest_lat: float, dest_lon: float, city_label: str,
                                budget_per_night: float) -> list:
-    """Fetch real OSM accommodations near exact coordinates via Photon across all of India."""
+    """Fetch all real OSM stay types (hotels, homestays, hostels, lodges, resorts, guest houses, apartments) via Photon."""
     if not city_label:
         return []
     stays = []
     seen = set()
-    for term in ("hotel", "resort", "lodge", "guest house"):
-        if len(stays) >= 10:
+    for term in ("hotel", "homestay", "hostel", "lodge", "resort", "guest house", "apartment"):
+        if len(stays) >= 18:
             break
+        added_for_term = 0
         try:
             resp = requests.get(
                 "https://photon.komoot.io/api/",
                 params={
                     "q": f"{term} {city_label}",
-                    "limit": 12,
+                    "limit": 10,
                     "lang": "en",
                     "lat": dest_lat,
                     "lon": dest_lon,
@@ -250,6 +251,9 @@ def _query_photon_nearby_stays(dest_lat: float, dest_lon: float, city_label: str
                     "lon": round(lon, 5),
                     "amenities": ["Standard Check-in"],
                 })
+                added_for_term += 1
+                if added_for_term >= 4 or len(stays) >= 18:
+                    break
         except Exception:
             continue
     return stays
@@ -578,7 +582,7 @@ def _query_agent_fallback_stays(destination: str, dest_lat: float, dest_lon: flo
 
     # Sort candidates closest to target budget
     candidates.sort(key=lambda x: abs(x["price_per_night"] - budget_per_night))
-    return candidates[:12]
+    return candidates[:18]
 
 
 def find_managed_stays(source: str, destination: str, checkin: str = "", checkout: str = "",
@@ -750,7 +754,7 @@ def find_managed_stays(source: str, destination: str, checkin: str = "", checkou
                 "facilities": facility_tags
             }
             results.append(clean_item)
-            if len(results) >= 10:
+            if len(results) >= 18:
                 break
         # Enrich with real OSRM Table road distances & realistic urban drive times
         if results:
