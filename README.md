@@ -1,3 +1,13 @@
+---
+title: Yatrika TravelPlannerAgent
+emoji: 🧭
+colorFrom: teal
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Travel Planner Agent
 
 **Autonomous AI-Powered Travel & Transit Planning System**

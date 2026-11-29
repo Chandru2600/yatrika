@@ -1,0 +1,17 @@
+venv/
+.git/
+.env
+.env.*
+.agents/
+.vscode/
+.idea/
+tests/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+*.log
+backend/pdf_reports/*.pdf
+backend/uploads/*
+scratch/
