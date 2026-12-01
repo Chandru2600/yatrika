@@ -244,6 +244,32 @@
         </div>
       </div>
 
+      <!-- Trip Type & Journey Leg Switcher (Round Trip vs One-Way / Continuous) -->
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 p-3 bg-white rounded-4 border shadow-sm">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="extra-small fw-bold text-uppercase text-muted me-1">Trip Type:</span>
+          <button type="button" id="btnTripRound" class="d2d-sort-pill active" onclick="setTripType('round_trip', this)">
+            🔄 Round Trip (Go &amp; Return)
+          </button>
+          <button type="button" id="btnTripOneWay" class="d2d-sort-pill" onclick="setTripType('one_way', this)">
+            ➡️ One-Way / Continuous
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap" id="journeyLegTabs">
+          <button type="button" id="legTabOutbound" class="d2d-tab-btn active py-1 px-3" onclick="switchJourneyLeg('outbound')">
+            <span>1. Outbound:</span>
+            <span class="text-turquoise">{{ source }} ➔ {{ destination }}</span>
+            <span class="badge bg-success-subtle text-success d-none" id="outboundDoneBadge">✓</span>
+          </button>
+          <button type="button" id="legTabReturn" class="d2d-tab-btn py-1 px-3" onclick="switchJourneyLeg('return')">
+            <span>2. Return:</span>
+            <span class="text-coral">{{ destination }} ➔ {{ source }}</span>
+            <span class="badge bg-success-subtle text-success d-none" id="returnDoneBadge">✓</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Door-to-Door Studio Grid (Matches Step Studio Stage 2) -->
       <div class="row g-3">
         <!-- Left 8 Cols: Mode Tabs, Filters, Stepper & Boarding Pass Cards -->
@@ -350,7 +376,10 @@
 
             <div class="p-2 rounded-3" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.25);">
               <div class="text-success extra-small fw-bold"><i class="bi bi-shield-check me-1"></i> Door-to-Door Guaranteed</div>
-              <div class="text-white-50" style="font-size: 0.7rem;">Arrival transfer ({{ stay.distance_km }} km, ~{{ stay.drive_mins }}m) synced to your stay.</div>
+              <div class="text-white-50" style="font-size: 0.7rem;" id="telemetryTravelTimeNote">
+                Arrival transfer ({{ stay.distance_km }} km, ~{{ stay.drive_mins }}m) synced to your stay.
+              </div>
+              <div class="text-warning extra-small fw-semibold mt-1 d-none" id="telemetryTimeWarning"></div>
             </div>
 
             <button type="button" id="telemetryContinueBtn" class="btn btn-launch-gradient w-100 py-2 fw-bold text-white mt-auto d-none" onclick="proceedToStaySummary()">
@@ -403,11 +432,36 @@ const STAY_CTX = {
 };
 
 let activeMode = 'train';
-let selectedTransport = null;
+let tripType = 'round_trip';
+let activeLeg = 'outbound'; // 'outbound' | 'return'
+let selectedTransport = null; // outbound
+let selectedReturnTransport = null; // return
 let cachedTransitResponse = null;
+let cachedReturnResponse = null;
 let activeSort = 'cheap';
 let activeTimeFilter = 'all';
 let transitMapInstance = null;
+
+function setTripType(type, btn) {
+  tripType = type;
+  document.querySelectorAll('#btnTripRound, #btnTripOneWay').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const legTabs = document.getElementById('journeyLegTabs');
+  if (legTabs) legTabs.classList.toggle('d-none', tripType === 'one_way');
+  if (tripType === 'one_way' && activeLeg === 'return') {
+    switchJourneyLeg('outbound');
+  }
+  updateTelemetryAndDock();
+}
+
+function switchJourneyLeg(leg) {
+  activeLeg = leg;
+  const obBtn = document.getElementById('legTabOutbound');
+  const retBtn = document.getElementById('legTabReturn');
+  if (obBtn) obBtn.classList.toggle('active', leg === 'outbound');
+  if (retBtn) retBtn.classList.toggle('active', leg === 'return');
+  loadTransportMode(activeMode, document.querySelector(`.transport-mode-tab[data-mode="${activeMode}"]`));
+}
 
 document.addEventListener('DOMContentLoaded', () => {
   loadTransportMode('train', document.querySelector('.transport-mode-tab[data-mode="train"]'));
@@ -487,8 +541,10 @@ async function loadTransportMode(mode, btnEl) {
   document.querySelectorAll('.transport-mode-tab').forEach(b => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
 
-  if (cachedTransitResponse) {
-    renderTransportOptions(mode, cachedTransitResponse);
+  const currentCache = activeLeg === 'return' ? cachedReturnResponse : cachedTransitResponse;
+  if (currentCache) {
+    updateModeTabLabels(currentCache);
+    renderTransportOptions(mode, currentCache);
     return;
   }
 
@@ -496,17 +552,20 @@ async function loadTransportMode(mode, btnEl) {
   container.innerHTML = `
     <div class="text-center py-5 bg-white rounded-4 border">
       <div class="spinner-border text-turquoise mb-2" role="status"></div>
-      <div class="small fw-semibold text-muted">Loading ${mode.toUpperCase()} options...</div>
+      <div class="small fw-semibold text-muted">Loading ${activeLeg === 'return' ? 'RETURN' : 'OUTBOUND'} ${mode.toUpperCase()} options...</div>
     </div>
   `;
+
+  const reqSource = activeLeg === 'return' ? STAY_CTX.destination : STAY_CTX.source;
+  const reqDest = activeLeg === 'return' ? STAY_CTX.source : STAY_CTX.destination;
 
   try {
     const res = await fetch('/stay-manager/api/transport', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        source: STAY_CTX.source,
-        destination: STAY_CTX.destination,
+        source: reqSource,
+        destination: reqDest,
         stay_lat: STAY_CTX.stay?.lat || null,
         stay_lon: STAY_CTX.stay?.lon || null,
         travelers: parseInt(STAY_CTX.travelers) || 1
@@ -514,7 +573,11 @@ async function loadTransportMode(mode, btnEl) {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    cachedTransitResponse = data;
+    if (activeLeg === 'return') {
+      cachedReturnResponse = data;
+    } else {
+      cachedTransitResponse = data;
+    }
     updateModeTabLabels(data);
     renderTransportOptions(mode, data);
   } catch (err) {
@@ -781,16 +844,32 @@ function selectCardClass(idx, fare, clsLabel, btnEl, mode, title, dep, arr, dur,
   selectTransportOption(idx, mode, `${title} [${clsLabel}]`, fare, dep, arr, dur, details);
 }
 
-function selectTransportOption(idx, mode, title, fare, dep, arr, dur, details) {
-  selectedTransport = { mode, title, fare, departure: dep, arrival: arr, duration: dur, details };
+function _parseDurHours(durStr) {
+  const h = String(durStr || '').match(/(\d+)\s*h/i);
+  const m = String(durStr || '').match(/(\d+)\s*m/i);
+  return (h ? parseInt(h[1], 10) : 0) + ((m ? parseInt(m[1], 10) : 0) / 60.0);
+}
 
-  document.querySelectorAll('.ticket-option-card').forEach(c => c.classList.remove('is-selected'));
-  const card = document.getElementById(`tCard_${idx}`);
-  if (card) card.classList.add('is-selected');
+function updateTelemetryAndDock() {
+  const ob = selectedTransport;
+  const ret = tripType === 'round_trip' ? selectedReturnTransport : null;
+  if (!ob) return;
 
-  document.getElementById('dockTransportTitle').textContent = `${mode.toUpperCase()} • ${title}`;
-  document.getElementById('dockTransportTiming').textContent = `${dep} ➔ ${arr} (${dur})`;
-  document.getElementById('dockTransportFare').textContent = `₹${Number(fare).toLocaleString('en-IN')}`;
+  const totalFare = (ob.fare || 0) + (ret ? (ret.fare || 0) : 0);
+  const obHrs = _parseDurHours(ob.duration);
+  const retHrs = ret ? _parseDurHours(ret.duration) : (tripType === 'round_trip' ? obHrs : 0);
+  const totalTransitHrs = Math.round((obHrs + retHrs) * 10) / 10;
+  const travelDays = Math.round((totalTransitHrs / 24.0) * 10) / 10;
+  const totalTripDays = parseInt(STAY_CTX.num_days || 3, 10);
+  const effectiveDays = Math.max(0.5, Math.round((totalTripDays - travelDays) * 10) / 10);
+
+  document.getElementById('dockTransportTitle').textContent = ret
+    ? `${ob.mode.toUpperCase()} + ${ret.mode.toUpperCase()} (Round Trip)`
+    : `${ob.mode.toUpperCase()} • ${ob.title}`;
+  document.getElementById('dockTransportTiming').textContent = ret
+    ? `Go: ${ob.departure}➔${ob.arrival} | Back: ${ret.departure}➔${ret.arrival}`
+    : `${ob.departure} ➔ ${ob.arrival} (${ob.duration})`;
+  document.getElementById('dockTransportFare').textContent = `₹${Number(totalFare).toLocaleString('en-IN')}`;
   document.getElementById('stickyTransportDock').classList.remove('d-none');
 
   const activeNameEl = document.getElementById('transitActiveName');
@@ -800,33 +879,86 @@ function selectTransportOption(idx, mode, title, fare, dep, arr, dur, details) {
   const tCostEl = document.getElementById('tSummaryTransitCost');
   const tLegsEl = document.getElementById('tSummaryLegsList');
   const telBtn = document.getElementById('telemetryContinueBtn');
+  const timeNote = document.getElementById('telemetryTravelTimeNote');
+  const timeWarn = document.getElementById('telemetryTimeWarning');
 
-  if (activeNameEl) activeNameEl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> ${escapeHtml(title)}`;
-  if (activeSumEl) activeSumEl.textContent = `${dep} ➔ ${arr} (${dur})`;
-  if (costEl) costEl.textContent = `₹${Number(fare).toLocaleString('en-IN')}`;
-  if (tNameEl) tNameEl.textContent = `${mode.toUpperCase()} • ${title}`;
-  if (tCostEl) tCostEl.textContent = `₹${Number(fare).toLocaleString('en-IN')} / person (${dep} ➔ ${arr})`;
+  if (activeNameEl) {
+    activeNameEl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> ${escapeHtml(activeLeg === 'return' && ret ? ret.title : ob.title)}`;
+  }
+  if (activeSumEl) {
+    activeSumEl.textContent = ret
+      ? `Round Trip • ${totalTransitHrs}h total travel (~${effectiveDays}d at destination)`
+      : `${ob.departure} ➔ ${ob.arrival} (${ob.duration})`;
+  }
+  if (costEl) costEl.textContent = `₹${Number(totalFare).toLocaleString('en-IN')}`;
+  if (tNameEl) tNameEl.textContent = ret ? `Go: ${ob.title} | Back: ${ret.title}` : `${ob.mode.toUpperCase()} • ${ob.title}`;
+  if (tCostEl) tCostEl.textContent = `₹${Number(totalFare).toLocaleString('en-IN')} / person (${tripType === 'round_trip' ? 'Round Trip' : 'One-Way'})`;
   if (tLegsEl) {
     tLegsEl.innerHTML = `
-      <div>1. Depart <strong>${escapeHtml(STAY_CTX.source)}</strong> (${escapeHtml(dep)})</div>
-      <div>2. Arrive <strong>${escapeHtml(STAY_CTX.destination)}</strong> (${escapeHtml(arr)})</div>
-      <div>3. Local transfer to <strong>${escapeHtml(STAY_CTX.stay?.name || 'Stay')}</strong> (~${STAY_CTX.stay?.drive_mins || 10}m)</div>
+      <div>1. <strong>Go:</strong> ${escapeHtml(STAY_CTX.source)} ➔ ${escapeHtml(STAY_CTX.destination)} (${escapeHtml(ob.departure)} ➔ ${escapeHtml(ob.arrival)})</div>
+      ${tripType === 'round_trip'
+        ? (ret
+            ? `<div>2. <strong>Return:</strong> ${escapeHtml(STAY_CTX.destination)} ➔ ${escapeHtml(STAY_CTX.source)} (${escapeHtml(ret.departure)} ➔ ${escapeHtml(ret.arrival)})</div>`
+            : `<div class="text-warning">2. <strong>Return:</strong> Click "2. Return" tab to pick return train/bus/flight</div>`)
+        : `<div>2. <strong>Continuous:</strong> Onward stay at ${escapeHtml(STAY_CTX.stay?.name || STAY_CTX.destination)}</div>`}
     `;
   }
+  if (timeNote) {
+    timeNote.textContent = `Total transit: ~${totalTransitHrs}h (~${travelDays}d) • Effective stay time: ~${effectiveDays} of ${totalTripDays} days.`;
+  }
+  if (timeWarn) {
+    if (totalTransitHrs > totalTripDays * 11) {
+      timeWarn.textContent = `⚠️ Transit takes ${totalTransitHrs}h of your ${totalTripDays}-day trip. Consider adding +1 day or choosing Flight/Vande Bharat.`;
+      timeWarn.classList.remove('d-none');
+    } else {
+      timeWarn.classList.add('d-none');
+    }
+  }
   if (telBtn) telBtn.classList.remove('d-none');
+}
+
+function selectTransportOption(idx, mode, title, fare, dep, arr, dur, details) {
+  const chosen = { mode, title, fare, departure: dep, arrival: arr, duration: dur, details };
+  if (activeLeg === 'return') {
+    selectedReturnTransport = chosen;
+    const rb = document.getElementById('returnDoneBadge');
+    if (rb) rb.classList.remove('d-none');
+  } else {
+    selectedTransport = chosen;
+    const ob = document.getElementById('outboundDoneBadge');
+    if (ob) ob.classList.remove('d-none');
+  }
+
+  document.querySelectorAll('.ticket-option-card').forEach(c => c.classList.remove('is-selected'));
+  const card = document.getElementById(`tCard_${idx}`);
+  if (card) card.classList.add('is-selected');
+
+  updateTelemetryAndDock();
+
+  // In Round Trip mode, auto-advance from Outbound -> Return leg if Return not yet chosen
+  if (tripType === 'round_trip' && activeLeg === 'outbound' && !selectedReturnTransport) {
+    setTimeout(() => switchJourneyLeg('return'), 450);
+  }
 }
 
 function proceedToStaySummary() {
   if (!selectedTransport) return;
 
   const s = STAY_CTX.stay;
-  const url = `/stay-manager/summary?source=${encodeURIComponent(STAY_CTX.source)}` +
+  const obHrs = _parseDurHours(selectedTransport.duration);
+  const ret = tripType === 'round_trip' ? selectedReturnTransport : null;
+  const retHrs = ret ? _parseDurHours(ret.duration) : (tripType === 'round_trip' ? obHrs : 0);
+  const totalTransitHrs = Math.round((obHrs + retHrs) * 10) / 10;
+
+  let url = `/stay-manager/summary?source=${encodeURIComponent(STAY_CTX.source)}` +
     `&destination=${encodeURIComponent(STAY_CTX.destination)}` +
     `&checkin=${encodeURIComponent(STAY_CTX.checkin)}` +
     `&checkout=${encodeURIComponent(STAY_CTX.checkout)}` +
     `&num_days=${encodeURIComponent(STAY_CTX.num_days)}` +
     `&travelers=${encodeURIComponent(STAY_CTX.travelers)}` +
     `&budget=${encodeURIComponent(STAY_CTX.budget)}` +
+    `&trip_type=${encodeURIComponent(tripType)}` +
+    `&travel_hours_total=${encodeURIComponent(totalTransitHrs)}` +
     `&stay_id=${encodeURIComponent(s.id)}` +
     `&stay_name=${encodeURIComponent(s.name)}` +
     `&stay_price=${encodeURIComponent(s.price_per_night)}` +
@@ -844,6 +976,15 @@ function proceedToStaySummary() {
     `&transit_arr=${encodeURIComponent(selectedTransport.arrival)}` +
     `&transit_dur=${encodeURIComponent(selectedTransport.duration)}` +
     `&transit_details=${encodeURIComponent(selectedTransport.details)}`;
+
+  if (ret) {
+    url += `&return_mode=${encodeURIComponent(ret.mode)}` +
+      `&return_title=${encodeURIComponent(ret.title)}` +
+      `&return_fare=${encodeURIComponent(ret.fare)}` +
+      `&return_dep=${encodeURIComponent(ret.departure)}` +
+      `&return_arr=${encodeURIComponent(ret.arrival)}` +
+      `&return_dur=${encodeURIComponent(ret.duration)}`;
+  }
 
   window.location.href = url;
 }

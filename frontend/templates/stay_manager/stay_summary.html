@@ -186,11 +186,18 @@
               </div>
               <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top border-white border-opacity-10">
                 <span class="extra-small text-white-50">
-                  <strong class="text-white">{{ transit.departure }}</strong> ➔ <strong class="text-success">{{ transit.arrival }}</strong>
+                  <strong>Go:</strong> <strong class="text-white">{{ transit.departure }}</strong> ➔ <strong class="text-success">{{ transit.arrival }}</strong>
                   ({{ transit.duration }})
                 </span>
-                <span class="badge bg-dark text-turquoise border border-secondary extra-small">1-Person Fare</span>
+                <span class="badge bg-dark text-turquoise border border-secondary extra-small">{{ 'Round Trip' if travel_time_summary and travel_time_summary.trip_type == 'round_trip' else 'One-Way' }}</span>
               </div>
+              {% if return_transit %}
+              <div class="mt-2 pt-2 border-top border-white border-opacity-10 extra-small text-white-50">
+                <span class="text-coral fw-bold">Return ({{ return_transit.mode }}):</span> {{ return_transit.title }} —
+                <strong class="text-white">{{ return_transit.departure }}</strong> ➔ <strong class="text-success">{{ return_transit.arrival }}</strong> ({{ return_transit.duration }}) •
+                <strong class="text-warning">₹{{ "{:,}".format(return_transit.fare_per_person) }}/person</strong>
+              </div>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -198,8 +205,10 @@
         <!-- Estimated Cost Breakdown & Totals (Single Source of Truth) -->
         {% set stay_pp_total = stay.price_per_person_day * num_days %}
         {% set stay_room_total = stay.price_per_night * num_days %}
-        {% set transit_group_total = transit.fare_per_person * travelers %}
-        {% set pp_grand_total = stay_pp_total + transit.fare_per_person %}
+        {% set ret_pp_fare = return_transit.fare_per_person if return_transit else 0 %}
+        {% set total_transit_pp = transit.fare_per_person + ret_pp_fare %}
+        {% set transit_group_total = total_transit_pp * travelers %}
+        {% set pp_grand_total = stay_pp_total + total_transit_pp %}
         {% set group_grand_total = stay_room_total + transit_group_total %}
         <div class="mt-3 p-3 rounded-4" style="background: rgba(20, 184, 166, 0.1); border: 1px solid rgba(45, 212, 191, 0.35);">
           <div class="row g-2 align-items-center">
@@ -209,9 +218,16 @@
                 Stay: ₹{{ "{:,}".format(stay.price_per_person_day) }}/person/day × {{ num_days }} days = <strong class="text-white">₹{{ "{:,}".format(stay_pp_total) }}/person</strong>
                 (Room: ₹{{ "{:,}".format(stay.price_per_night) }} × {{ num_days }} = ₹{{ "{:,}".format(stay_room_total) }})
                 &nbsp;+&nbsp;
-                Transport: <strong class="text-white">₹{{ "{:,}".format(transit.fare_per_person) }}/person</strong>
+                Transport: <strong class="text-white">₹{{ "{:,}".format(total_transit_pp) }}/person</strong>
                 (Group: ₹{{ "{:,}".format(transit_group_total) }})
               </div>
+              {% if travel_time_summary and travel_time_summary.travel_hours_total > 0 %}
+              <div class="extra-small text-warning mt-1">
+                <i class="bi bi-clock-history me-1"></i>
+                Total Travel Time: <strong>~{{ travel_time_summary.travel_hours_total }}h (~{{ travel_time_summary.travel_days_spent }}d)</strong> •
+                Effective Time at {{ destination }}: <strong>~{{ travel_time_summary.effective_stay_days }} days</strong> out of {{ num_days }} days
+              </div>
+              {% endif %}
             </div>
             <div class="col-md-4 text-md-end">
               <div class="extra-small text-white-50">Per-Person Total: <strong class="fs-5 text-turquoise">₹{{ "{:,}".format(pp_grand_total) }}</strong></div>

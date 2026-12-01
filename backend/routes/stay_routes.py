@@ -228,6 +228,30 @@ def stay_summary_view():
         "details": request.args.get("transit_details", "Verified Inter-City Transfer"),
     }
 
+    trip_type = request.args.get("trip_type", "round_trip").strip()
+    return_transit = None
+    if trip_type == "round_trip" and request.args.get("return_title"):
+        return_transit = {
+            "mode": request.args.get("return_mode", transit_info["mode"]).upper(),
+            "title": request.args.get("return_title", ""),
+            "fare_per_person": int(float(request.args.get("return_fare", "0") or 0)),
+            "departure": request.args.get("return_dep", ""),
+            "arrival": request.args.get("return_arr", ""),
+            "duration": request.args.get("return_dur", ""),
+        }
+    try:
+        travel_hours_total = float(request.args.get("travel_hours_total", "0") or 0)
+    except (TypeError, ValueError):
+        travel_hours_total = 0.0
+    travel_days_spent = round(travel_hours_total / 24.0, 1) if travel_hours_total > 0 else 0.0
+    effective_stay_days = max(0.5, round(num_days - travel_days_spent, 1)) if travel_hours_total > 0 else float(num_days)
+    travel_time_summary = {
+        "trip_type": trip_type,
+        "travel_hours_total": travel_hours_total,
+        "travel_days_spent": travel_days_spent,
+        "effective_stay_days": effective_stay_days,
+    }
+
     # 1. Fetch Recommended Alternative Hotels Nearby
     nearby_stays = []
     try:
@@ -319,6 +343,8 @@ def stay_summary_view():
         budget=int(budget),
         stay=stay_info,
         transit=transit_info,
+        return_transit=return_transit,
+        travel_time_summary=travel_time_summary,
         nearby_stays=nearby_stays,
         nearby_sights=nearby_sights
     )
