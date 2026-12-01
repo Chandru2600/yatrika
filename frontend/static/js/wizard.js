@@ -1858,7 +1858,36 @@ async function renderTimeline() {
     return;
   }
 
-  const tl = await syncAuthoritativeTimeline();
+  const loaderSteps = [
+    `📍 Fitting ${sel.length} selected place${sel.length === 1 ? '' : 's'} into ${days} day${days === 1 ? '' : 's'}…`,
+    `🚗 Calculating driving distances & travel times from Base Camp…`,
+    `🕒 Checking opening hours, sunset & return cutoffs…`,
+    `⚖️ Verifying daily feasibility & optimizing route order…`
+  ];
+  let loaderIdx = 0;
+  cont.innerHTML = `
+    <div class="text-center py-4 px-3 rounded-4 border bg-light" id="timelineFittingLoader">
+      <div class="spinner-border text-turquoise mb-2" role="status" style="width:2rem;height:2rem;"></div>
+      <div class="fw-bold small text-navy mb-1">Building Your Day-by-Day Schedule</div>
+      <div class="extra-small text-muted mb-2" id="tlLoaderStatus">${loaderSteps[0]}</div>
+      <div class="d-flex justify-content-center gap-1 mt-2">
+        <span class="badge rounded-pill bg-success-subtle text-success extra-small">Distance Check</span>
+        <span class="badge rounded-pill bg-info-subtle text-info-emphasis extra-small">Feasibility Check</span>
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis extra-small">Time Slot Fit</span>
+      </div>
+    </div>`;
+  const loaderTimer = setInterval(() => {
+    loaderIdx = (loaderIdx + 1) % loaderSteps.length;
+    const el = document.getElementById('tlLoaderStatus');
+    if (el) el.textContent = loaderSteps[loaderIdx];
+  }, 900);
+
+  let tl = null;
+  try {
+    tl = await syncAuthoritativeTimeline();
+  } finally {
+    clearInterval(loaderTimer);
+  }
   const activeDay = Math.max(1, Math.min(days, State.activeTimelineDay || 1));
 
   if (tl && Array.isArray(tl.days) && tl.days[activeDay - 1]) {
@@ -3902,7 +3931,7 @@ async function renderOverview() {
 
           ${Array.from({ length: days }, (_, i) => {
             const d = i + 1;
-            const tlDay = (State.timelineData && Array.isArray(State.timelineData.days)) ? State.timelineData.days[i] : null;
+            const tlDay = (State.authoritativeTimeline && Array.isArray(State.authoritativeTimeline.days)) ? State.authoritativeTimeline.days[i] : null;
             if (tlDay && Array.isArray(tlDay.events) && tlDay.events.length) {
               const _toMins = (t) => {
                 const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
