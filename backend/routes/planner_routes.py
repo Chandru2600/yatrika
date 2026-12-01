@@ -544,11 +544,8 @@ def new_trip():
         num_travelers = int(request.form.get("num_travelers") or 2)
         travel_style     = request.form.get("travel_style", "adventure")
         transport        = request.form.get("transport", "auto")
-        trip_type        = request.form.get("trip_type", "round_trip")
+        trip_type        = "round_trip"
         return_transport = request.form.get("return_transport", "same")
-        multi_stops      = [s.strip() for s in request.form.getlist("multi_stops") if s.strip()]
-        next_stop        = request.form.get("next_stop", "").strip() or (multi_stops[0] if multi_stops else "")
-        return_to_origin = request.form.get("return_to_origin", "1") in ("1", "true", "on", "yes")
         interests        = request.form.getlist("interests")
         special_reqs     = request.form.getlist("special_requirements")
 
@@ -588,9 +585,7 @@ def new_trip():
             "transport":             transport,
             "trip_type":             trip_type,
             "return_transport":      return_transport,
-            "multi_stops":           multi_stops,
-            "return_to_origin":      return_to_origin,
-            "next_stop":             next_stop,
+            "return_destination":    source,
             "interests":             interests,
             "special_requirements":  special_reqs
         }
@@ -878,7 +873,16 @@ def save_wizard():
             "day_planner": day_planner,
             "base_camp_stay": data.get("selected_stay") or {},
             "transit": timeline["transit"],
-            "timeline": timeline
+            "timeline": timeline,
+            "return_leg": ({
+                "route": f"{destination} ➔ {(data.get('return_destination') or data.get('source') or 'Bengaluru')}",
+                "mode": str((data.get("return_transit") or {}).get("mode") or transport).upper(),
+                "title": (data.get("return_transit") or {}).get("mode_title") or "Return Journey",
+                "departure": "As scheduled",
+                "arrival": (data.get("return_transit") or {}).get("arrival_time") or "—",
+                "duration": (data.get("return_transit") or {}).get("details_summary") or "Direct",
+                "fare_total": int((data.get("return_transit") or {}).get("total_cost") or 0),
+            } if data.get("return_transit") else None),
         }
         
         # Populate live weather details

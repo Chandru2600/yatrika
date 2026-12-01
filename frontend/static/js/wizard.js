@@ -4816,7 +4816,21 @@ function setTransitDirection(dir) {
   State.transitDirection = dir;
   document.getElementById('btnTransitOnward')?.classList.toggle('active', dir === 'onward');
   document.getElementById('btnTransitReturn')?.classList.toggle('active', dir === 'return');
-  renderActiveTransitOptions();
+  const retDest = (document.getElementById('wReturnDestInput')?.value || '').trim() || State.source || 'Bengaluru';
+  const retLbl = document.getElementById('wReturnRouteLbl');
+  if (retLbl && State.dest) retLbl.textContent = `${State.dest} ➔ ${retDest}`;
+  fetchInterCityTransit(State.transitMode || 'train', State.transitClass);
+}
+
+function onWizardReturnDestChange() {
+  const retDest = (document.getElementById('wReturnDestInput')?.value || '').trim() || State.source || 'Bengaluru';
+  const retLbl = document.getElementById('wReturnRouteLbl');
+  if (retLbl && State.dest) retLbl.textContent = `${State.dest} ➔ ${retDest}`;
+  State.returnTransit = null;
+  document.getElementById('wReturnDoneBadge')?.classList.add('d-none');
+  if (State.transitDirection === 'return') {
+    fetchInterCityTransit(State.transitMode || 'train', State.transitClass);
+  }
 }
 
 function toggleRoundTripBudget(checked) {
@@ -4842,13 +4856,19 @@ async function fetchInterCityTransit(forcedMode, forcedClass) {
   if (cls) State.transitClass = cls;
   if (!State.source || !State.dest) return;
 
+  const isReturnLeg = State.transitDirection === 'return';
+  const reqSource = isReturnLeg ? State.dest : State.source;
+  const reqDest = isReturnLeg
+    ? ((document.getElementById('wReturnDestInput')?.value || '').trim() || State.source)
+    : State.dest;
+
   try {
     const res = await fetch('/planner/api/transit/calculate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        source: State.source,
-        destination: State.dest,
+        source: reqSource,
+        destination: reqDest,
         selected_mode: mode,
         selected_class: cls,
         travelers: State.travelers
@@ -4856,10 +4876,12 @@ async function fetchInterCityTransit(forcedMode, forcedClass) {
     });
     if (res.ok) {
       const data = await res.json();
-      State.transitCost = data.transit_cost || 0;
-      State.transitCostPerPerson = Math.round(State.transitCost / Math.max(1, State.travelers || 1));
-      State.arrivalTime = data.arrival_time || '10:00';
-      State.transitDetails = data.chosen_details || {};
+      if (!isReturnLeg) {
+        State.transitCost = data.transit_cost || 0;
+        State.transitCostPerPerson = Math.round(State.transitCost / Math.max(1, State.travelers || 1));
+        State.arrivalTime = data.arrival_time || '10:00';
+        State.transitDetails = data.chosen_details || {};
+      }
       State.transitOptions = data.all_options || {};
       State.transitClass = data.selected_class || data.chosen_details?.selected_class || cls;
       updateTransitUI(data);
@@ -5698,11 +5720,35 @@ function renderDoorToDoorStepper(waypoints, title, isConfirmed) {
 }
 
 function selectSpecificTransit(mode, title, singlePersonFare, arrivalTime, detailsSummary, waypointsEncoded, selectedClass) {
+  const trav = Math.max(1, State.travelers || 1);
+  const perPerson = Math.round(singlePersonFare);
+  const totalCost = perPerson * trav;
+
+  if (State.transitDirection === 'return') {
+    const retDest = (document.getElementById('wReturnDestInput')?.value || '').trim() || State.source || 'Bengaluru';
+    State.returnTransit = {
+      mode: mode,
+      mode_title: title,
+      selected_class: selectedClass || State.transitClass || '',
+      total_cost: totalCost,
+      cost_per_person: perPerson,
+      arrival_time: arrivalTime || '12:00',
+      details_summary: detailsSummary,
+      return_destination: retDest
+    };
+    document.getElementById('wReturnDoneBadge')?.classList.remove('d-none');
+    showToast(`🔄 Back travel confirmed: ${title} to ${retDest}!`, 'success');
+    const bannerName = document.getElementById('transitActiveName');
+    const bannerSum = document.getElementById('transitActiveSummary');
+    if (bannerName) bannerName.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> Back Travel: ${title}`;
+    if (bannerSum) bannerSum.textContent = `${State.dest} ➔ ${retDest} (Reaches @ ${arrivalTime || '12:00'})`;
+    return;
+  }
+
   State.transitConfirmed = true;
   State.transitMode = mode;
-  State.transitCostPerPerson = Math.round(singlePersonFare);
-  const trav = Math.max(1, State.travelers || 1);
-  State.transitCost = State.transitCostPerPerson * trav;
+  State.transitCostPerPerson = perPerson;
+  State.transitCost = totalCost;
   State.arrivalTime = arrivalTime || '12:00';
   if (selectedClass) State.transitClass = selectedClass;
 
@@ -5715,6 +5761,7 @@ function selectSpecificTransit(mode, title, singlePersonFare, arrivalTime, detai
     arrival_time: arrivalTime,
     details_summary: detailsSummary
   };
+  document.getElementById('wOutboundDoneBadge')?.classList.remove('d-none');
 
   let waypoints = [];
   if (waypointsEncoded) {
@@ -5876,6 +5923,9 @@ async function saveCustomWizardTripDirectly() {
     transit: tlPayload.transit,
     arrival_time: State.arrivalTime || '10:30',
     transit_details: State.transitDetails || {},
+    trip_type: 'round_trip',
+    return_destination: (document.getElementById('wReturnDestInput')?.value || '').trim() || State.source || 'Bengaluru',
+    return_transit: State.returnTransit || null,
     selected_stay: State.selectedStay || {},
     selected_attractions: State.selectedAttractions,
     day_planner: State.dayPlanner || {},

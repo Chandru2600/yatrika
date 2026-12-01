@@ -244,33 +244,24 @@
         </div>
       </div>
 
-      <!-- Trip Type & Journey Leg Switcher (Round Trip vs One-Way / Continuous) -->
+      <!-- Journey Leg Switcher (Going + Back Travel Destination) -->
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 p-3 bg-white rounded-4 border shadow-sm">
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-          <span class="extra-small fw-bold text-uppercase text-muted me-1">Trip Type:</span>
-          <button type="button" id="btnTripRound" class="d2d-sort-pill active" onclick="setTripType('round_trip', this)">
-            🔄 Round Trip (Go &amp; Return)
-          </button>
-          <button type="button" id="btnTripOneWay" class="d2d-sort-pill" onclick="setTripType('one_way', this)">
-            ➡️ One-Way
-          </button>
-          <button type="button" id="btnTripContinuous" class="d2d-sort-pill" onclick="setTripType('continuous', this)">
-            🗺️ Continuous (Next Stop)
-          </button>
-          <input type="text" id="stayNextStopInput" class="form-control form-control-sm d-none" placeholder="Next city (e.g. Mysuru)" style="width: 170px; font-size: 0.78rem;" onchange="onNextStopChanged()" />
-        </div>
-
         <div class="d-flex align-items-center gap-2 flex-wrap" id="journeyLegTabs">
           <button type="button" id="legTabOutbound" class="d2d-tab-btn active py-1 px-3" onclick="switchJourneyLeg('outbound')">
-            <span>1. Outbound:</span>
+            <span>1. Going:</span>
             <span class="text-turquoise">{{ source }} ➔ {{ destination }}</span>
             <span class="badge bg-success-subtle text-success d-none" id="outboundDoneBadge">✓</span>
           </button>
           <button type="button" id="legTabReturn" class="d2d-tab-btn py-1 px-3" onclick="switchJourneyLeg('return')">
-            <span>2. Return:</span>
-            <span class="text-coral">{{ destination }} ➔ {{ source }}</span>
+            <span>2. Back Travel:</span>
+            <span class="text-coral" id="returnLegLabel">{{ destination }} ➔ {{ source }}</span>
             <span class="badge bg-success-subtle text-success d-none" id="returnDoneBadge">✓</span>
           </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <label for="stayNextStopInput" class="extra-small fw-bold text-uppercase text-muted mb-0">Back to:</label>
+          <input type="text" id="stayNextStopInput" class="form-control form-control-sm" value="{{ source }}" placeholder="Return destination..." style="width: 175px; font-size: 0.78rem;" onchange="onNextStopChanged()" />
         </div>
       </div>
 
@@ -446,35 +437,12 @@ let activeSort = 'cheap';
 let activeTimeFilter = 'all';
 let transitMapInstance = null;
 
-function setTripType(type, btn) {
-  tripType = type;
-  document.querySelectorAll('#btnTripRound, #btnTripOneWay, #btnTripContinuous').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  const nextInp = document.getElementById('stayNextStopInput');
-  if (nextInp) nextInp.classList.toggle('d-none', type !== 'continuous');
-  const legTabs = document.getElementById('journeyLegTabs');
-  if (legTabs) legTabs.classList.toggle('d-none', type === 'one_way');
-  const retLabel = document.querySelector('#legTabReturn span:nth-child(2)');
-  if (retLabel) {
-    if (type === 'continuous') {
-      const nxt = (nextInp?.value || '').trim() || 'Next Stop';
-      document.querySelector('#legTabReturn span:first-child').textContent = '2. Next Leg:';
-      retLabel.textContent = `${STAY_CTX.destination} ➔ ${nxt}`;
-    } else {
-      document.querySelector('#legTabReturn span:first-child').textContent = '2. Return:';
-      retLabel.textContent = `${STAY_CTX.destination} ➔ ${STAY_CTX.source}`;
-    }
-  }
-  if (type === 'one_way' && activeLeg === 'return') {
-    switchJourneyLeg('outbound');
-  }
-  updateTelemetryAndDock();
-}
-
 function onNextStopChanged() {
   cachedReturnResponse = null;
   selectedReturnTransport = null;
-  setTripType('continuous', document.getElementById('btnTripContinuous'));
+  const retDest = (document.getElementById('stayNextStopInput')?.value || '').trim() || STAY_CTX.source;
+  const lbl = document.getElementById('returnLegLabel');
+  if (lbl) lbl.textContent = `${STAY_CTX.destination} ➔ ${retDest}`;
   if (activeLeg === 'return') {
     loadTransportMode(activeMode, document.querySelector(`.transport-mode-tab[data-mode="${activeMode}"]`));
   }
@@ -585,7 +553,7 @@ async function loadTransportMode(mode, btnEl) {
   const reqSource = activeLeg === 'return' ? STAY_CTX.destination : STAY_CTX.source;
   const nextStopVal = (document.getElementById('stayNextStopInput')?.value || '').trim();
   const reqDest = activeLeg === 'return'
-    ? (tripType === 'continuous' && nextStopVal ? nextStopVal : STAY_CTX.source)
+    ? (nextStopVal || STAY_CTX.source)
     : STAY_CTX.destination;
 
   try {
@@ -923,13 +891,12 @@ function updateTelemetryAndDock() {
   if (tNameEl) tNameEl.textContent = ret ? `Go: ${ob.title} | Back: ${ret.title}` : `${ob.mode.toUpperCase()} • ${ob.title}`;
   if (tCostEl) tCostEl.textContent = `₹${Number(totalFare).toLocaleString('en-IN')} / person (${tripType === 'round_trip' ? 'Round Trip' : 'One-Way'})`;
   if (tLegsEl) {
+    const retDest = (document.getElementById('stayNextStopInput')?.value || '').trim() || STAY_CTX.source;
     tLegsEl.innerHTML = `
       <div>1. <strong>Go:</strong> ${escapeHtml(STAY_CTX.source)} ➔ ${escapeHtml(STAY_CTX.destination)} (${escapeHtml(ob.departure)} ➔ ${escapeHtml(ob.arrival)})</div>
-      ${tripType === 'round_trip'
-        ? (ret
-            ? `<div>2. <strong>Return:</strong> ${escapeHtml(STAY_CTX.destination)} ➔ ${escapeHtml(STAY_CTX.source)} (${escapeHtml(ret.departure)} ➔ ${escapeHtml(ret.arrival)})</div>`
-            : `<div class="text-warning">2. <strong>Return:</strong> Click "2. Return" tab to pick return train/bus/flight</div>`)
-        : `<div>2. <strong>Continuous:</strong> Onward stay at ${escapeHtml(STAY_CTX.stay?.name || STAY_CTX.destination)}</div>`}
+      ${ret
+          ? `<div>2. <strong>Back Travel:</strong> ${escapeHtml(STAY_CTX.destination)} ➔ ${escapeHtml(retDest)} (${escapeHtml(ret.departure)} ➔ ${escapeHtml(ret.arrival)})</div>`
+          : `<div class="text-warning">2. <strong>Back Travel:</strong> Click "2. Back Travel" tab to pick return train/bus/flight to ${escapeHtml(retDest)}</div>`}
     `;
   }
   if (timeNote) {

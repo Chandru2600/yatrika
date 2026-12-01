@@ -373,21 +373,7 @@
   <div class="card-3d-wrapper" id="card3DWrapper">
     <div class="launchpad-card" id="launchpadCard">
       <form id="masterTripForm" method="POST" action="{{ url_for('planner.new_trip') }}">
-
-        <!-- Top Segmented Trip Type Bar (Flight-App Style) -->
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-secondary-subtle">
-          <div class="d-inline-flex p-1 rounded-pill" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);">
-            <input type="hidden" name="trip_type" id="tripTypeInput" value="round_trip" />
-            <button type="button" class="btn btn-xs rounded-pill px-3 py-1 fw-bold active" id="lpTripRound"
-                    style="background: #14b8a6; color: #07101f;"
-                    onclick="setLaunchpadTripType('round_trip', this)">🔄 Round Trip</button>
-            <button type="button" class="btn btn-xs rounded-pill px-3 py-1 fw-semibold text-white-50" id="lpTripOneWay"
-                    onclick="setLaunchpadTripType('one_way', this)">➡️ One-Way</button>
-            <button type="button" class="btn btn-xs rounded-pill px-3 py-1 fw-semibold text-white-50" id="lpTripContinuous"
-                    onclick="setLaunchpadTripType('continuous', this)">🗺️ Multi-Destination</button>
-          </div>
-          <span class="extra-small text-white-50" id="lpTripTypeHint">Go &amp; return · choose return mode on next step</span>
-        </div>
+        <input type="hidden" name="trip_type" id="tripTypeInput" value="round_trip" />
 
         <!-- Row 1: Source & Destination with Place Autocomplete -->
         <div class="route-picker-row">
@@ -427,25 +413,6 @@
               </div>
               <div class="place-rec-dropdown d-none"></div>
             </div>
-          </div>
-        </div>
-
-        <!-- Dynamic Multi-Destination Route Stops (Only shown when Multi-Destination is active) -->
-        <div id="multiStopBuilder" class="d-none mb-3 p-3 rounded-4" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(45, 212, 191, 0.28);">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="compact-input-label mb-0 text-turquoise"><i class="bi bi-signpost-split me-1"></i> Next Circuit Stops</span>
-            <button type="button" class="btn btn-xs rounded-pill px-3 py-1 fw-bold"
-                    style="background: rgba(20, 184, 166, 0.16); border: 1px solid rgba(45, 212, 191, 0.45); color: #2dd4bf; font-size: 0.74rem;"
-                    onclick="addMultiStopField()">
-              <i class="bi bi-plus-lg me-1"></i>Add Stop
-            </button>
-          </div>
-          <div id="multiStopsList" class="d-flex flex-column gap-2"></div>
-          <div class="form-check mt-2 pt-1">
-            <input class="form-check-input" type="checkbox" name="return_to_origin" value="1" id="returnToOriginCheck" checked />
-            <label class="form-check-label extra-small text-white-50" for="returnToOriginCheck">
-              🔄 Return to Origin at end of circuit (Multi-Destination Round Trip)
-            </label>
           </div>
         </div>
 
@@ -869,68 +836,6 @@
     form.submit();
   }
 
-  function addMultiStopField(val = '') {
-    const list = document.getElementById('multiStopsList');
-    if (!list) return;
-    const idx = list.children.length + 2;
-    const row = document.createElement('div');
-    row.className = 'd-flex align-items-center gap-2';
-    row.innerHTML = `
-      <span class="badge rounded-pill px-2 py-1 flex-shrink-0" style="background: rgba(20, 184, 166, 0.14); border: 1px solid rgba(45, 212, 191, 0.35); color: #2dd4bf; font-size: 0.72rem;">Stop ${idx}</span>
-      <div class="place-autocomplete-container flex-grow-1" data-type="destination">
-        <div class="place-input-box">
-          <i class="bi bi-pin-map text-turquoise"></i>
-          <input type="text" name="multi_stops" class="place-text-input"
-                 placeholder="Search next destination (e.g. Mysuru, Ooty, Hampi)..."
-                 value="${val}" autocomplete="off" />
-          <button type="button" class="place-clear-btn d-none" title="Clear stop"><i class="bi bi-x-lg"></i></button>
-          <div class="place-indicator-chip d-none"><span class="place-chip-badge"></span></div>
-        </div>
-        <div class="place-rec-dropdown d-none"></div>
-      </div>
-      <button type="button" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-              style="width: 34px; height: 34px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171;"
-              title="Remove stop"
-              onclick="this.parentElement.remove()">
-        <i class="bi bi-x-lg" style="font-size: 0.75rem;"></i>
-      </button>
-    `;
-    list.appendChild(row);
-    if (typeof window.initAllPlaceAutocompletes === 'function') {
-      window.initAllPlaceAutocompletes();
-    }
-  }
-
-  function setLaunchpadTripType(type, btn) {
-    const inp = document.getElementById('tripTypeInput');
-    if (inp) inp.value = type;
-    document.querySelectorAll('#lpTripRound, #lpTripOneWay, #lpTripContinuous').forEach(b => {
-      b.classList.remove('active', 'fw-bold');
-      b.classList.add('fw-semibold', 'text-white-50');
-      b.style.background = 'transparent';
-      b.style.color = '';
-    });
-    if (btn) {
-      btn.classList.remove('text-white-50', 'fw-semibold');
-      btn.classList.add('active', 'fw-bold');
-      btn.style.background = '#14b8a6';
-      btn.style.color = '#07101f';
-    }
-    const hint = document.getElementById('lpTripTypeHint');
-    if (hint) {
-      hint.textContent = type === 'round_trip'
-        ? 'Go & return · choose return mode on next step'
-        : (type === 'one_way' ? 'Single-direction trip · no return leg' : 'Multi-city circuit · add stops below');
-    }
-    const multiBox = document.getElementById('multiStopBuilder');
-    if (multiBox) {
-      multiBox.classList.toggle('d-none', type !== 'continuous');
-      if (type === 'continuous' && document.getElementById('multiStopsList')?.children.length === 0) {
-        addMultiStopField();
-      }
-    }
-  }
-
   // ── 5. Step Studio Submission ───────────────────────────────
   function submitStepStudio() {
     if (!validateInputs()) return;
@@ -941,8 +846,6 @@
     const days = document.getElementById('tripDays').value || 3;
     const travelers = document.getElementById('tripTravelers').value || 2;
     const budget = document.getElementById('tripBudget').value || 30000;
-    const tripType = document.getElementById('tripTypeInput')?.value || 'round_trip';
-    const stops = Array.from(document.querySelectorAll('input[name="multi_stops"]')).map(i => i.value.trim()).filter(Boolean);
 
     const url = "{{ url_for('planner.wizard') }}" +
       "?destination=" + encodeURIComponent(dest) +
@@ -952,8 +855,6 @@
       "&days=" + encodeURIComponent(days) +
       "&travelers=" + encodeURIComponent(travelers) +
       "&budget=" + encodeURIComponent(budget) +
-      "&trip_type=" + encodeURIComponent(tripType) +
-      "&multi_stops=" + encodeURIComponent(stops.join(',')) +
       "&step=stay";
 
     window.location.href = url;

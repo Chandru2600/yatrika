@@ -230,20 +230,27 @@
       <div class="row g-3 h-100">
         <div class="col-lg-8 d-flex flex-column h-100">
           <div class="glass-card d-flex flex-column h-100 p-2" id="transitHubSection">
-            {% set w_trip_type = request.args.get('trip_type', 'round_trip') %}
-            {% set w_stops = request.args.get('multi_stops', '') %}
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-2 py-1 mb-2 rounded-3"
                  style="background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(45, 212, 191, 0.25);">
-              <span class="extra-small fw-bold text-navy">
-                {% if w_trip_type == 'continuous' %}
-                  🗺️ Multi-Destination Circuit{% if w_stops %} ({{ w_stops }}){% endif %}
-                {% elif w_trip_type == 'one_way' %}
-                  ➡️ One-Way Journey (No Return Leg)
-                {% else %}
-                  🔄 Round Trip (Outbound &amp; Return Synced)
-                {% endif %}
-              </span>
-              <span class="badge bg-dark text-turquoise extra-small">{{ w_trip_type|replace('_', ' ')|title }}</span>
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" id="btnTransitOnward" class="d2d-tab-btn active py-1 px-2" onclick="setTransitDirection('onward')">
+                  <span>1. Going:</span>
+                  <span class="text-turquoise" id="wOnwardRouteLbl">{{ source or 'Bengaluru' }} ➔ {{ destination or 'Coorg' }}</span>
+                  <span class="badge bg-success-subtle text-success d-none" id="wOutboundDoneBadge">✓</span>
+                </button>
+                <button type="button" id="btnTransitReturn" class="d2d-tab-btn py-1 px-2" onclick="setTransitDirection('return')">
+                  <span>2. Back Travel:</span>
+                  <span class="text-coral" id="wReturnRouteLbl">{{ destination or 'Coorg' }} ➔ {{ source or 'Bengaluru' }}</span>
+                  <span class="badge bg-success-subtle text-success d-none" id="wReturnDoneBadge">✓</span>
+                </button>
+              </div>
+              <div class="d-flex align-items-center gap-1">
+                <label for="wReturnDestInput" class="extra-small fw-semibold text-muted mb-0">Back to:</label>
+                <input type="text" id="wReturnDestInput" class="form-control form-control-sm"
+                       value="{{ source or 'Bengaluru' }}" placeholder="Return destination..."
+                       style="width: 155px; font-size: 0.76rem;"
+                       onchange="onWizardReturnDestChange()" />
+              </div>
             </div>
             <!-- Multimodal Segmented Tabs & Filter Bar (Ultra-compact, low profile) -->
             <div class="d2d-top-bar d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2 flex-shrink-0">
