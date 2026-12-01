@@ -1107,6 +1107,9 @@
               {% for w in fr.warnings %}
               <div class="small fw-semibold text-dark mb-1">• {{ w }}</div>
               {% endfor %}
+              {% if fr.ai_recovery_tip %}
+              <div class="small text-muted mt-2"><i class="bi bi-stars text-warning me-1"></i><strong>AI Advisor:</strong> {{ fr.ai_recovery_tip }}</div>
+              {% endif %}
               {% if fr.suggested_changes %}
               <div class="d-flex flex-wrap gap-2 mt-3">
                 {% for sc in fr.suggested_changes %}

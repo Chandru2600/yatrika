@@ -257,6 +257,8 @@ function applyStayFilters() {
     const distB = parseFloat(b.dataset.dist) || 0;
     const ratingA = parseFloat(a.dataset.rating) || 0;
     const ratingB = parseFloat(b.dataset.rating) || 0;
+    const safetyA = parseFloat(a.dataset.safety) || ratingA;
+    const safetyB = parseFloat(b.dataset.safety) || ratingB;
 
     if (currentSort === 'price_asc') {
       return priceA - priceB; // Budget: Low to High
@@ -266,6 +268,8 @@ function applyStayFilters() {
       return distA - distB; // Nearest to Office
     } else if (currentSort === 'rating') {
       return ratingB - ratingA; // Highest Rated
+    } else if (currentSort === 'female_safety') {
+      return safetyB - safetyA; // Female Safety Score
     }
     return (parseInt(a.dataset.order) || 0) - (parseInt(b.dataset.order) || 0); // AI Recommended (server default)
   });

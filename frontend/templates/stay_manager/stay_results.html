@@ -95,6 +95,9 @@
             <button type="button" class="btn btn-filter-sort" data-sort="rating" onclick="setSortMode('rating', this)">
               ⭐ Highest Rated
             </button>
+            <button type="button" class="btn btn-filter-sort" data-sort="female_safety" onclick="setSortMode('female_safety', this)" title="Sort by Female & Solo Traveler Safety">
+              🛡️ Female Safety
+            </button>
           </div>
         </div>
 
@@ -140,6 +143,12 @@
           <button type="button" class="btn-facility-pill" data-facility="power_backup" onclick="toggleFacilityFilter('power_backup', this)">
             ⚡ Power Backup
           </button>
+          <button type="button" class="btn-facility-pill" data-facility="female_safe" onclick="toggleFacilityFilter('female_safe', this)" title="Verified Female-Safe & 24/7 Front Desk Stays">
+            🛡️ Female-Safe
+          </button>
+          <button type="button" class="btn-facility-pill" data-facility="ladies_only" onclick="toggleFacilityFilter('ladies_only', this)" title="Dedicated Ladies / Women-Only Stays">
+            👩 Ladies Only
+          </button>
         </div>
 
         <!-- Reset Button -->
@@ -166,6 +175,7 @@
                  data-room-price="{{ s.price_per_night }}"
                  data-dist="{{ s.distance_km }}"
                  data-rating="{{ s.rating }}"
+                 data-safety="{{ s.safety_score or s.rating or 4.3 }}"
                  data-tier="{{ s.tier or 'Mid-range' }}"
                  data-facilities="{{ (s.facilities or [])|join(',') }}">
           

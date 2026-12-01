@@ -151,8 +151,8 @@ def _query_geoapify_nearby_stays(dest_lat: float, dest_lon: float, destination: 
 
 
 _PG_NOISE = (
-    "boys hostel", "men's hostel", "mens hostel", "ladies hostel", "girls hostel",
-    "paying guest", "ladies pg", "girls pg", "boys pg", "womens pg", "women's pg",
+    "boys hostel", "men's hostel", "mens hostel",
+    "paying guest", "boys pg",
     "permanently closed", "disused", "abandoned", "demolished",
 )
 
@@ -498,6 +498,14 @@ def _extract_facility_tags(amenities: list, stay_type: str = "", price: int = 25
         tags.add("wifi")
     if price >= 2000 and "ac" not in tags:
         tags.add("ac")
+
+    # Female & Ladies safety tagging
+    if any(k in amen_str for k in ["ladies", "women", "womens", "women's", "girls", "female"]):
+        tags.add("ladies_only")
+        tags.add("female_safe")
+    elif any(k in amen_str for k in ["hotel", "resort", "homestay", "guest house", "24/7", "security", "front desk", "family"]) or price >= 1400:
+        tags.add("female_safe")
+
     return sorted(list(tags))
 
 
@@ -744,7 +752,9 @@ def find_managed_stays(source: str, destination: str, checkin: str = "", checkou
                 raw_amenities = [a.strip() for a in raw_amenities.split(",") if a.strip()]
             elif not isinstance(raw_amenities, list) or not raw_amenities:
                 raw_amenities = ["Free WiFi", "24/7 Front Desk"]
-            facility_tags = _extract_facility_tags(raw_amenities, str(s.get("type", "")), rate_per_night)
+            facility_tags = _extract_facility_tags(raw_amenities, f"{s.get('type', '')} {raw_name}", rate_per_night)
+            base_rating = round(min(5.0, max(3.5, _safe_float(s.get("rating"), 4.2))), 1)
+            safety_score = round(min(5.0, base_rating + (0.4 if "ladies_only" in facility_tags else (0.2 if "female_safe" in facility_tags else 0.0))), 1)
 
             clean_item = {
                 "id": f"stay_{len(results) + 1}",
@@ -757,7 +767,8 @@ def find_managed_stays(source: str, destination: str, checkin: str = "", checkou
                 "over_budget": is_over_budget,
                 "total_price": total_stay_cost,
                 "nights": nights,
-                "rating": round(min(5.0, max(3.5, _safe_float(s.get("rating"), 4.2))), 1),
+                "rating": base_rating,
+                "safety_score": safety_score,
                 "reviews_count": max(10, _safe_int(s.get("reviews_count"), 120 + idx * 25)),
                 "address": clean_addr,
                 "distance_km": road_km,

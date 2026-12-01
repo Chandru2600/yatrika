@@ -17,6 +17,7 @@ RUN grep -vE '^(playwright|pytest)' requirements.txt > /tmp/requirements-prod.tx
 COPY --chown=user:user . .
 
 RUN mkdir -p /app/backend/database /app/backend/pdf_reports /app/backend/uploads \
+    && python scripts/import_railways_timetable.py || true \
     && chown -R user:user /app/backend/database /app/backend/pdf_reports /app/backend/uploads
 
 USER user

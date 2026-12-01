@@ -1126,11 +1126,30 @@ def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
             "reason": "Direct road connectivity is available on this corridor.",
         })
 
+    ai_recovery_tip = ""
+    if warnings and is_ibm_configured():
+        rec_key = f"recovery:{dest.lower()}:{int(user_budget)}:{days}:{transport_mode}"
+        cached_rec = _db_cache_get(rec_key)
+        if cached_rec and cached_rec.get("tip"):
+            ai_recovery_tip = cached_rec["tip"]
+        else:
+            try:
+                rec_prompt = (
+                    f"Trip to {dest} ({days} days, {travelers} travelers, budget INR {int(user_budget)}, mode {transport_mode}) "
+                    f"has this constraint issue: {warnings[0]}. Give 1 concise practical sentence suggesting how to adjust it:"
+                )
+                ai_recovery_tip = call_granite(rec_prompt, max_tokens=80, greedy=True)
+                if ai_recovery_tip:
+                    _db_cache_set(rec_key, {"tip": ai_recovery_tip})
+            except Exception:
+                ai_recovery_tip = ""
+
     plan["feasibility_report"] = {
         "is_feasible": len(warnings) == 0,
         "warnings": warnings,
         "suggested_changes": suggested_changes,
-        "verified_by": "Constraint Gate + Cross-Verifier",
+        "ai_recovery_tip": ai_recovery_tip,
+        "verified_by": "Constraint Gate + Cross-Verifier" + (" + IBM Granite" if ai_recovery_tip else ""),
         "destination": dest,
         "travelers": travelers,
     }
