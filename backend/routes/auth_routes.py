@@ -147,6 +147,19 @@ def profile():
 
 # ── Google OAuth 2.0 Sign-In ──────────────────────────────────
 
+def _get_google_redirect_uri() -> str:
+    """Build exact OAuth callback URI, honoring GOOGLE_REDIRECT_URI or proxy HTTPS headers."""
+    import os
+    explicit = os.getenv("GOOGLE_REDIRECT_URI", "").strip()
+    if explicit:
+        return explicit
+    uri = url_for("auth.google_callback", _external=True)
+    fwd_proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
+    if fwd_proto == "https" and uri.startswith("http://"):
+        uri = "https://" + uri[len("http://"):]
+    return uri
+
+
 @auth_bp.route("/google", methods=["GET"])
 def google_login():
     """Initiate Google OAuth 2.0 Sign-In flow."""
@@ -164,7 +177,7 @@ def google_login():
     session["google_oauth_state"] = state
     session["google_oauth_next"] = request.args.get("next") or ""
 
-    redirect_uri = url_for("auth.google_callback", _external=True)
+    redirect_uri = _get_google_redirect_uri()
     params = urllib.parse.urlencode({
         "client_id": client_id,
         "redirect_uri": redirect_uri,
@@ -199,7 +212,7 @@ def google_callback():
 
     client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
     client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
-    redirect_uri = url_for("auth.google_callback", _external=True)
+    redirect_uri = _get_google_redirect_uri()
 
     try:
         tok_resp = http_req.post(
