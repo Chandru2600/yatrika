@@ -839,6 +839,7 @@
   // ── 5. Step Studio Submission ───────────────────────────────
   function submitStepStudio() {
     if (!validateInputs()) return;
+    try { localStorage.removeItem('wizard_state_v2'); } catch (_) {}
     const dest = document.getElementById('tripDestination').value.trim();
     const source = document.getElementById('tripSource').value.trim() || 'Bengaluru';
     const startDate = document.getElementById('tripStartDate').value;

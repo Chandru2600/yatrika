@@ -462,8 +462,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const urlBudget = urlParams.get('budget');
   const urlStep = urlParams.get('step');
 
-  const saved = loadStateFromLS();
-  if (saved && saved.dest && (!urlDest || urlDest.toLowerCase().trim() === saved.dest.toLowerCase().trim()) && !urlStayName) {
+  const isNewTripFromParams = Boolean(urlDest || urlStep);
+  if (isNewTripFromParams) {
+    try { localStorage.removeItem(LS_KEY); } catch (_) {}
+  }
+  const saved = isNewTripFromParams ? null : loadStateFromLS();
+  if (saved && saved.dest && !urlStayName) {
     const srcEl = document.getElementById('w_source');
     const dstEl = document.getElementById('w_dest');
     if (srcEl) srcEl.value = State.source;
