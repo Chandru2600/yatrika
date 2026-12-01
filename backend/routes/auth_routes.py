@@ -89,7 +89,7 @@ def register():
             session["user_role"] = "user"
             session.pop("is_guest", None)
             flash(f"Welcome, {name}! Your account has been created.", "success")
-            return redirect(next_page or url_for("main.launchpad"))
+            return redirect(next_page or url_for("main.home"))
         except Exception as e:
             flash(f"Registration failed: {e}", "danger")
             return render_template("auth/register.html", next=next_page)
@@ -102,7 +102,7 @@ def login():
     """User login."""
     next_page = request.args.get("next") or request.form.get("next")
     if "user_id" in session and not session.get("is_guest"):
-        return redirect(next_page or url_for("main.launchpad"))
+        return redirect(next_page or url_for("main.home"))
 
     if request.method == "POST":
         email    = request.form.get("email", "").strip().lower()
@@ -121,7 +121,7 @@ def login():
             session.pop("is_guest", None)
             update_last_login(user["id"])
             flash(f"Welcome back, {user['name']}!", "success")
-            return redirect(next_page or url_for("main.launchpad"))
+            return redirect(next_page or url_for("main.home"))
         else:
             flash("Invalid email or password.", "danger")
 
@@ -259,7 +259,7 @@ def google_callback():
         session.pop("is_guest", None)
 
         flash(f"Signed in with Google as {user['name']}!", "success")
-        return redirect(next_page or url_for("main.launchpad"))
+        return redirect(next_page or url_for("main.home"))
     except Exception as exc:
         flash(f"Google Sign-In failed: {exc}", "danger")
         return redirect(url_for("auth.login"))
