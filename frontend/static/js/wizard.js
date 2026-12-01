@@ -1862,6 +1862,9 @@ async function renderTimeline() {
   const activeDay = Math.max(1, Math.min(days, State.activeTimelineDay || 1));
 
   if (tl && Array.isArray(tl.days) && tl.days[activeDay - 1]) {
+    if (Array.isArray(tl.warnings) && tl.warnings.length > 0) {
+      showScheduleNoticeModal(tl.warnings);
+    }
     const dayObj = tl.days[activeDay - 1];
     const s4TotalDrive = document.getElementById('s4TotalDrive');
     if (s4TotalDrive) {
@@ -3890,7 +3893,7 @@ async function renderOverview() {
             <!-- Day selector pills -->
             <div class="d-flex gap-2 flex-wrap">
               ${Array.from({ length: days }, (_, i) => i + 1).map(d => `
-                <button type="button" class="btn btn-sm ${d === 1 ? 'btn-turquoise text-dark' : 'btn-outline-light'} rounded-pill px-3 py-1 fw-bold wo-day-pill" id="woDayBtn-${d}" onclick="switchOverviewDay(${d})">
+                <button type="button" class="btn btn-sm ${d === 1 ? 'btn-turquoise text-dark' : 'btn-outline-secondary text-dark'} rounded-pill px-3 py-1 fw-bold wo-day-pill" id="woDayBtn-${d}" onclick="switchOverviewDay(${d})">
                   Day ${d}
                 </button>
               `).join('')}
@@ -3899,6 +3902,65 @@ async function renderOverview() {
 
           ${Array.from({ length: days }, (_, i) => {
             const d = i + 1;
+            const tlDay = (State.timelineData && Array.isArray(State.timelineData.days)) ? State.timelineData.days[i] : null;
+            if (tlDay && Array.isArray(tlDay.events) && tlDay.events.length) {
+              const _toMins = (t) => {
+                const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+                return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 720;
+              };
+              const morningEvs = tlDay.events.filter(e => _toMins(e.start_time) < 720);
+              const afternoonEvs = tlDay.events.filter(e => _toMins(e.start_time) >= 720 && _toMins(e.start_time) < 1020);
+              const eveningEvs = tlDay.events.filter(e => _toMins(e.start_time) >= 1020);
+              const renderEvCard = (ev) => `
+                <div class="activity-card" style="background: #F8FAFC; border: 1px solid #E2E8F0; color: #0F172A;">
+                  <span style="font-size:1.15rem">${ev.icon || '📍'}</span>
+                  <div class="overflow-hidden flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-center gap-1">
+                      <div class="fw-bold text-truncate" style="color:#0F172A;">${ev.title}</div>
+                      <span class="badge bg-light text-dark border extra-small flex-shrink-0">${ev.start_time}–${ev.end_time}</span>
+                    </div>
+                    <div class="text-muted extra-small text-truncate">${ev.subtitle || ''}</div>
+                  </div>
+                </div>`;
+              return `
+                <div class="wo-day-schedule-view ${d === 1 ? '' : 'd-none'}" id="woDayView-${d}">
+                  <div class="d-flex justify-content-between align-items-center px-3 py-2 mb-3 rounded-3" style="background: #F0FDFA; border: 1px solid #99F6E4;">
+                    <span class="small fw-bold text-dark">📅 ${tlDay.date || ('Day ' + d)} · ${tlDay.sights ? tlDay.sights.length : 0} scheduled stop(s)</span>
+                    <span class="extra-small fw-semibold text-muted">Local drive: ${tlDay.day_distance_km || 0} km (~${tlDay.day_drive_label || '0m'})</span>
+                  </div>
+                  <div class="row g-3">
+                    <div class="col-md-4">
+                      <div class="time-column-custom h-100">
+                        <div class="time-col-header-custom">
+                          <span>🌅 Morning</span>
+                          <span class="text-muted small">6:00 AM – 12:00 PM</span>
+                        </div>
+                        ${morningEvs.length ? morningEvs.map(renderEvCard).join('') : `<div class="activity-card text-muted"><span>☕</span><div>Breakfast &amp; Morning Prep at ${stayName}</div></div>`}
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="time-column-custom h-100">
+                        <div class="time-col-header-custom">
+                          <span>☀️ Afternoon</span>
+                          <span class="text-muted small">12:00 PM – 5:00 PM</span>
+                        </div>
+                        ${afternoonEvs.length ? afternoonEvs.map(renderEvCard).join('') : `<div class="activity-card text-muted"><span>🍽️</span><div>Lunch &amp; Leisure</div></div>`}
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="time-column-custom h-100">
+                        <div class="time-col-header-custom">
+                          <span>🌆 Evening</span>
+                          <span class="text-muted small">5:00 PM – 9:30 PM</span>
+                        </div>
+                        ${eveningEvs.length ? eveningEvs.map(renderEvCard).join('') : `<div class="activity-card text-muted"><span>🏡</span><div>Return to ${stayName} &amp; Dinner</div></div>`}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
+
             const dayAttrs = daysPlan[i] || [];
             const morningActs = dayAttrs.slice(0, 1);
             const afternoonActs = dayAttrs.slice(1, 3);
@@ -3912,18 +3974,18 @@ async function renderOverview() {
                     <div class="time-column-custom h-100">
                       <div class="time-col-header-custom">
                         <span>🌅 Morning</span>
-                        <span class="text-white-50 small">6:00 AM – 12:00 PM</span>
+                        <span class="text-muted small">6:00 AM – 12:00 PM</span>
                       </div>
                       ${morningActs.length ? morningActs.map(a => `
                         <div class="activity-card">
                           <span style="font-size:1.2rem">${a.icon || '📍'}</span>
                           <div class="overflow-hidden">
                             <div class="fw-bold text-truncate">${a.name}</div>
-                            <div class="text-white-50 extra-small">${a.cat || 'Sight'} · ${fmtHrs(a.dur || 60)}</div>
+                            <div class="text-muted extra-small">${a.cat || 'Sight'} · ${fmtHrs(a.dur || 60)}</div>
                           </div>
                         </div>
                       `).join('') : `
-                        <div class="activity-card text-white-50">
+                        <div class="activity-card text-muted">
                           <span>☕</span>
                           <div>Breakfast at ${stayName}</div>
                         </div>
@@ -3936,18 +3998,18 @@ async function renderOverview() {
                     <div class="time-column-custom h-100">
                       <div class="time-col-header-custom">
                         <span>☀️ Afternoon</span>
-                        <span class="text-white-50 small">12:00 PM – 5:00 PM</span>
+                        <span class="text-muted small">12:00 PM – 5:00 PM</span>
                       </div>
                       ${afternoonActs.length ? afternoonActs.map(a => `
                         <div class="activity-card">
                           <span style="font-size:1.2rem">${a.icon || '📍'}</span>
                           <div class="overflow-hidden">
                             <div class="fw-bold text-truncate">${a.name}</div>
-                            <div class="text-white-50 extra-small">${a.cat || 'Sight'} · ${fmtHrs(a.dur || 60)}</div>
+                            <div class="text-muted extra-small">${a.cat || 'Sight'} · ${fmtHrs(a.dur || 60)}</div>
                           </div>
                         </div>
                       `).join('') : `
-                        <div class="activity-card text-white-50">
+                        <div class="activity-card text-muted">
                           <span>🍽️</span>
                           <div>Local Dining &amp; Heritage Walks</div>
                         </div>
@@ -3960,18 +4022,18 @@ async function renderOverview() {
                     <div class="time-column-custom h-100">
                       <div class="time-col-header-custom">
                         <span>🌆 Evening</span>
-                        <span class="text-white-50 small">5:00 PM – 9:30 PM</span>
+                        <span class="text-muted small">5:00 PM – 9:30 PM</span>
                       </div>
                       ${eveningActs.length ? eveningActs.map(a => `
                         <div class="activity-card">
                           <span style="font-size:1.2rem">${a.icon || '📍'}</span>
                           <div class="overflow-hidden">
                             <div class="fw-bold text-truncate">${a.name}</div>
-                            <div class="text-white-50 extra-small">${a.cat || 'Sight'} · ${fmtHrs(a.dur || 60)}</div>
+                            <div class="text-muted extra-small">${a.cat || 'Sight'} · ${fmtHrs(a.dur || 60)}</div>
                           </div>
                         </div>
                       `).join('') : `
-                        <div class="activity-card text-white-50">
+                        <div class="activity-card text-muted">
                           <span>🏡</span>
                           <div>Return to ${stayName} &amp; Dinner</div>
                         </div>
@@ -4042,7 +4104,7 @@ async function renderOverview() {
                 </div>
                 <div class="d-flex justify-content-between py-2 border-bottom border-white border-opacity-10 small">
                   <span class="text-white-50">Estimated Drive Duration:</span>
-                  <strong class="text-white">~${transitDuration} hours</strong>
+                  <strong class="text-white">~${/[hm]\b/i.test(String(transitDuration)) ? transitDuration : transitDuration + ' hours'}</strong>
                 </div>
                 <div class="d-flex justify-content-between py-2 border-bottom border-white border-opacity-10 small">
                   <span class="text-white-50">Local Sightseeing Mileage:</span>
@@ -4333,16 +4395,16 @@ window.switchOverviewPillar = function(tabKey) {
 
 window.switchOverviewDay = function(dayNum) {
   document.querySelectorAll('.wo-day-pill').forEach(btn => {
-    btn.classList.remove('btn-turquoise', 'text-dark');
-    btn.classList.add('btn-outline-light');
+    btn.classList.remove('btn-turquoise');
+    btn.classList.add('btn-outline-secondary');
   });
   document.querySelectorAll('.wo-day-schedule-view').forEach(view => {
     view.classList.add('d-none');
   });
   const activeBtn = document.getElementById(`woDayBtn-${dayNum}`);
   if (activeBtn) {
-    activeBtn.classList.add('btn-turquoise', 'text-dark');
-    activeBtn.classList.remove('btn-outline-light');
+    activeBtn.classList.add('btn-turquoise');
+    activeBtn.classList.remove('btn-outline-secondary');
   }
   const activeView = document.getElementById(`woDayView-${dayNum}`);
   if (activeView) activeView.classList.remove('d-none');
@@ -5948,6 +6010,36 @@ async function saveCustomWizardTripDirectly() {
     console.error('Error saving wizard trip:', error);
     showToast('❌ Error connecting to server', 'danger');
   }
+}
+
+function showScheduleNoticeModal(warnings) {
+  const list = (warnings || []).filter(Boolean);
+  if (!list.length) return;
+  const key = list.join('|');
+  if (State._lastScheduleNoticeKey === key) return;
+  State._lastScheduleNoticeKey = key;
+
+  let overlay = document.getElementById('scheduleNoticeOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'scheduleNoticeOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:1060;background:rgba(15,23,42,0.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+    document.body.appendChild(overlay);
+  }
+  const itemsHtml = list.map(w => `<li class="mb-2 text-dark small">${w}</li>`).join('');
+  overlay.innerHTML = `
+    <div class="bg-white rounded-4 shadow-lg p-4" style="max-width:480px;width:100%;border:1px solid #E2E8F0;">
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis px-2 py-1"><i class="bi bi-clock-history me-1"></i>Schedule Notice</span>
+      </div>
+      <h5 class="fw-bold text-dark mb-1">Some places could not be scheduled as planned</h5>
+      <p class="text-muted small mb-3">These places need extra travel or visit time (or exceed your day/return cutoff):</p>
+      <ul class="ps-3 mb-4" style="max-height:220px;overflow-y:auto;">${itemsHtml}</ul>
+      <div class="text-end">
+        <button type="button" class="btn btn-turquoise text-dark fw-bold rounded-pill px-4" onclick="document.getElementById('scheduleNoticeOverlay').remove()">Got it</button>
+      </div>
+    </div>
+  `;
 }
 
 /* ── Toast ───────────────────────────────────────────────────────── */
