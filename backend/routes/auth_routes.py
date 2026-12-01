@@ -33,6 +33,17 @@ def login_required(f):
     return decorated
 
 
+def strict_login_required(f):
+    """Require a real signed-in user (blocks unauthenticated and guest sessions)."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get("user_id") or session.get("is_guest"):
+            flash("Please sign in to access this page.", "info")
+            return redirect(url_for("auth.login", next=request.full_path))
+        return f(*args, **kwargs)
+    return decorated
+
+
 def admin_required(f):
     """Redirect unless the logged-in user has admin role."""
     @wraps(f)
@@ -41,6 +52,17 @@ def admin_required(f):
         if not user or user["role"] != "admin":
             flash("Admin access required.", "danger")
             return redirect(url_for("main.dashboard"))
+        return f(*args, **kwargs)
+    return decorated
+
+
+def strict_login_required(f):
+    """Require a real signed-in user (blocks unauthenticated and guest sessions)."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get("user_id") or session.get("is_guest"):
+            flash("Please sign in to access this page.", "info")
+            return redirect(url_for("auth.login", next=request.full_path))
         return f(*args, **kwargs)
     return decorated
 

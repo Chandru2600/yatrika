@@ -7,6 +7,7 @@ dedicated next-page results, and interactive MapLibre floating window navigation
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, jsonify
 
+from backend.routes.auth_routes import strict_login_required
 from backend.services.stay.stay_service import find_managed_stays
 from backend.services.routing.osrm_client import get_osrm_client
 from backend.agents_models.coord_resolver import resolve_destination_coords
@@ -15,6 +16,7 @@ stay_bp = Blueprint("stay_routes", __name__, url_prefix="/stay-manager")
 
 
 @stay_bp.route("", methods=["GET"])
+@strict_login_required
 def stay_manager_view():
     """
     Renders Stay Manager.
@@ -62,6 +64,7 @@ def stay_manager_view():
 
 
 @stay_bp.route("/results", methods=["GET"])
+@strict_login_required
 def stay_results_view():
     """
     Dedicated Next-Page for Stay Results:
@@ -126,6 +129,7 @@ def stay_results_view():
 
 
 @stay_bp.route("/transport", methods=["GET"])
+@strict_login_required
 def stay_transport_view():
     """
     Stay Manager Step 2: Select Mode of Transport (Train, Bus, Flight, Cab/Drive)
@@ -166,6 +170,7 @@ def stay_transport_view():
 
 
 @stay_bp.route("/summary", methods=["GET"])
+@strict_login_required
 def stay_summary_view():
     """
     Stay Manager Step 3: Clean Stay & Transport Summary (no daily schedule/trip jargon)

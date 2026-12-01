@@ -6,7 +6,7 @@ import os
 from flask import (
     Blueprint, render_template, session, redirect, url_for, request, jsonify
 )
-from backend.routes.auth_routes import login_required
+from backend.routes.auth_routes import login_required, strict_login_required
 from backend.models.trip import get_trips_by_user, get_saved_trips
 from backend.services.weather.weather_service import get_current_weather
 
@@ -21,17 +21,10 @@ def home():
 
 @main_bp.route("/launchpad")
 @main_bp.route("/welcome")
+@strict_login_required
 def launchpad():
     """Interactive creator launchpad — choose between Express AI and Custom Studio."""
     user_id = session.get("user_id")
-    if not user_id:
-        from backend.models.user import create_isolated_guest_user
-        user_id = create_isolated_guest_user()
-        session.permanent = True
-        session["user_id"] = user_id
-        session["user_name"] = "Traveler"
-        session["user_role"] = "guest"
-        session["is_guest"] = True
 
     user_name = session.get("user_name", "Traveler")
     destination = request.args.get("destination", "Coorg")

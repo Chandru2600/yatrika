@@ -4083,41 +4083,77 @@ async function renderOverview() {
         <div class="row g-4">
           <div class="col-lg-7">
             <div class="dossier-section-card h-100">
-              <h4 class="dossier-section-title">
-                <i class="bi bi-signpost-split text-turquoise"></i> Pinned Expedition Waypoints
-              </h4>
-              <div class="p-3 rounded-4 mb-3" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="p-2 rounded-circle bg-primary-subtle text-primary fs-4"><i class="bi bi-geo-alt-fill"></i></div>
-                  <div>
-                    <div class="fw-bold text-white">Origin Station</div>
-                    <div class="text-white-50 small">${srcCity}</div>
+              <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h4 class="dossier-section-title mb-0">
+                  <i class="bi bi-signpost-split text-turquoise"></i> Expedition Route &amp; Sights
+                </h4>
+                <span class="badge rounded-pill px-3 py-1 extra-small fw-bold" style="background: #F0FDFA; color: #0F766E; border: 1px solid #99F6E4;">
+                  ${sel.length} Sight${sel.length === 1 ? '' : 's'} Mapped
+                </span>
+              </div>
+
+              <!-- Origin -> Base Camp -> Return Flow -->
+              <div class="d-flex flex-column gap-2 mb-3">
+                <div class="p-3 rounded-4 d-flex align-items-center gap-3" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+                  <div class="p-2 rounded-circle bg-primary-subtle text-primary fs-5 d-flex align-items-center justify-content-center" style="width:42px;height:42px;">
+                    <i class="bi bi-geo-alt-fill"></i>
+                  </div>
+                  <div class="flex-grow-1">
+                    <div class="extra-small text-uppercase fw-bold text-muted">Origin Departure</div>
+                    <div class="fw-bold" style="color:#0F172A;">${srcCity}</div>
+                  </div>
+                  <span class="badge bg-light text-dark border extra-small">~${transitDist} km</span>
+                </div>
+
+                <div class="p-3 rounded-4 d-flex align-items-center gap-3" style="background: #F0FDFA; border: 1.5px solid #99F6E4;">
+                  <div class="p-2 rounded-circle bg-turquoise text-dark fs-5 d-flex align-items-center justify-content-center" style="width:42px;height:42px;">
+                    <i class="bi bi-house-door-fill"></i>
+                  </div>
+                  <div class="flex-grow-1 overflow-hidden">
+                    <div class="extra-small text-uppercase fw-bold" style="color:#0F766E;">Base Camp Anchor</div>
+                    <div class="fw-bold text-truncate" style="color:#0F172A;">${stayName}</div>
+                    <div class="text-muted extra-small text-truncate">${stayAddress}</div>
                   </div>
                 </div>
               </div>
 
-              <div class="p-3 rounded-4 mb-3" style="background: rgba(20, 184, 166, 0.1); border: 1px solid rgba(20, 184, 166, 0.25);">
-                <div class="d-flex align-items-center gap-3">
-                  <div class="p-2 rounded-circle bg-turquoise text-dark fs-4"><i class="bi bi-house-door-fill"></i></div>
-                  <div>
-                    <div class="fw-bold text-white">${stayName} (Base Camp Anchor)</div>
-                    <div class="text-white-50 small">${stayAddress}</div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="d-flex flex-column gap-2 mt-3">
-                <h6 class="text-white-50 small text-uppercase fw-bold mb-1">Waypoints &amp; Distances from Base Camp:</h6>
-                ${sel.map((a, i) => `
-                  <div class="p-2 rounded-3 d-flex justify-content-between align-items-center" style="background: rgba(255, 255, 255, 0.03);">
-                    <div class="d-flex align-items-center gap-2 text-truncate">
-                      <span class="badge bg-dark text-turquoise border">${i + 1}</span>
-                      <span class="text-white small text-truncate">${a.name}</span>
+              <!-- Day-by-Day or Ordered Sight Waypoints -->
+              <h6 class="text-muted extra-small text-uppercase fw-bold mb-2">Scheduled Waypoints &amp; Distance from Base Camp</h6>
+              ${(State.authoritativeTimeline && Array.isArray(State.authoritativeTimeline.days) && State.authoritativeTimeline.days.length)
+                ? State.authoritativeTimeline.days.map(td => `
+                  <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center px-2 py-1 mb-1 rounded-2" style="background:#F1F5F9;">
+                      <span class="extra-small fw-bold" style="color:#0F172A;">📅 Day ${td.day} · ${td.date || ''}</span>
+                      <span class="extra-small text-muted">${td.day_distance_km || 0} km (~${td.day_drive_label || '0m'})</span>
                     </div>
-                    <span class="text-white-50 extra-small flex-shrink-0 ms-2">🚗 ~${(a.dist || 5).toFixed(1)} km</span>
+                    <div class="d-flex flex-column gap-1">
+                      ${(td.sights && td.sights.length) ? td.sights.map((s, idx) => `
+                        <div class="p-2 rounded-3 d-flex justify-content-between align-items-center" style="background:#FFFFFF; border:1px solid #E2E8F0;">
+                          <div class="d-flex align-items-center gap-2 text-truncate">
+                            <span class="badge rounded-pill text-dark extra-small fw-bold" style="background:#E0F2FE; border:1px solid #BAE6FD;">${idx + 1}</span>
+                            <span class="small fw-semibold text-truncate" style="color:#0F172A;">${s.name}</span>
+                          </div>
+                          <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-2">
+                            <span class="badge bg-light text-muted border extra-small">${s.start_time || ''}</span>
+                            <span class="extra-small fw-semibold" style="color:#0F766E;">🚗 ~${(s.distance_km || s.dist || 5).toFixed ? (s.distance_km || s.dist || 5).toFixed(1) : (s.distance_km || 5)} km</span>
+                          </div>
+                        </div>
+                      `).join('') : `<div class="p-2 rounded-3 text-muted extra-small" style="background:#F8FAFC;border:1px dashed #CBD5E1;">Transit / Leisure Day</div>`}
+                    </div>
                   </div>
-                `).join('')}
-              </div>
+                `).join('')
+                : `<div class="d-flex flex-column gap-2">
+                    ${sel.map((a, i) => `
+                      <div class="p-2 rounded-3 d-flex justify-content-between align-items-center" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+                        <div class="d-flex align-items-center gap-2 text-truncate">
+                          <span class="badge rounded-pill text-dark extra-small fw-bold" style="background:#E0F2FE; border:1px solid #BAE6FD;">${i + 1}</span>
+                          <span class="small fw-semibold text-truncate" style="color:#0F172A;">${a.name}</span>
+                        </div>
+                        <span class="text-muted extra-small flex-shrink-0 ms-2">🚗 ~${(a.dist || 5).toFixed(1)} km</span>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
             </div>
           </div>
 
@@ -4126,23 +4162,28 @@ async function renderOverview() {
               <h4 class="dossier-section-title" style="font-size: 1.05rem;">
                 <i class="bi bi-car-front text-turquoise"></i> Journey Highway Metrics
               </h4>
-              <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);">
-                <div class="d-flex justify-content-between py-2 border-bottom border-white border-opacity-10 small">
-                  <span class="text-white-50">Direct Highway Distance:</span>
-                  <strong class="text-white">~${transitDist} km</strong>
+              <div class="p-3 rounded-4" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                  <span class="text-muted">Direct Highway Distance:</span>
+                  <strong style="color:#0F172A;">~${transitDist} km</strong>
                 </div>
-                <div class="d-flex justify-content-between py-2 border-bottom border-white border-opacity-10 small">
-                  <span class="text-white-50">Estimated Drive Duration:</span>
-                  <strong class="text-white">~${/[hm]\b/i.test(String(transitDuration)) ? transitDuration : transitDuration + ' hours'}</strong>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                  <span class="text-muted">Estimated Travel Duration:</span>
+                  <strong style="color:#0F172A;">~${/[hm]\b/i.test(String(transitDuration)) ? transitDuration : transitDuration + ' hours'}</strong>
                 </div>
-                <div class="d-flex justify-content-between py-2 border-bottom border-white border-opacity-10 small">
-                  <span class="text-white-50">Local Sightseeing Mileage:</span>
-                  <strong class="text-white">~${sel.reduce((s, a) => s + (a.dist || 0), 0).toFixed(1)} km road</strong>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                  <span class="text-muted">Local Sightseeing Mileage:</span>
+                  <strong style="color:#0F172A;">~${(State.authoritativeTimeline && State.authoritativeTimeline.total_distance_km) ? State.authoritativeTimeline.total_distance_km : sel.reduce((s, a) => s + (a.dist || 0), 0).toFixed(1)} km road</strong>
                 </div>
+                <div class="d-flex justify-content-between py-2 ${State.returnTransit ? 'border-bottom' : ''} small">
+                  <span class="text-muted">Outbound Transit Cost:</span>
+                  <strong style="color:#0F766E;">₹${transitFare.toLocaleString('en-IN')}</strong>
+                </div>
+                ${State.returnTransit ? `
                 <div class="d-flex justify-content-between pt-2 small">
-                  <span class="text-white-50">Transit Estimated Cost:</span>
-                  <strong class="text-turquoise">₹${transitFare.toLocaleString('en-IN')}</strong>
-                </div>
+                  <span class="text-muted">Back Travel (${destCity} ➔ ${State.returnTransit.return_destination || srcCity}):</span>
+                  <strong style="color:#0F172A;">₹${(State.returnTransit.total_cost || 0).toLocaleString('en-IN')}</strong>
+                </div>` : ''}
               </div>
             </div>
           </div>
@@ -4185,15 +4226,15 @@ async function renderOverview() {
           <div class="row g-3">
             ${State.availableStays.slice(1, 4).map(h => `
               <div class="col-md-4">
-                <div class="p-3 rounded-4 h-100 d-flex flex-column" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
-                  <div class="d-flex justify-content-between align-items-start mb-2">
-                    <h6 class="fw-bold text-white mb-0 text-truncate" title="${h.name}">${h.name}</h6>
-                    <span class="text-turquoise fw-bold small ms-2">₹${Math.round((h.price_per_night || 2400) / Math.max(1, State.travelers || 1))}<span class="text-white-50 extra-small"> / person / day</span></span>
+                <div class="p-3 rounded-4 h-100 d-flex flex-column" style="background: #FFFFFF; border: 1.5px solid #E2E8F0; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <h6 class="fw-bold mb-0 text-truncate" style="color: #0F172A;" title="${h.name}">${h.name}</h6>
+                    <span class="fw-bold small flex-shrink-0" style="color: #0F766E;">₹${Math.round((h.price_per_night || 2400) / Math.max(1, State.travelers || 1))}<span class="text-muted extra-small fw-normal"> / person / day</span></span>
                   </div>
-                  <div class="text-white-50 extra-small mb-2 text-truncate">${h.address || destCity}</div>
-                  <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top border-white border-opacity-10">
-                    <span class="text-warning small">⭐ ${h.rating || 4.5}</span>
-                    <span class="badge bg-dark text-white-50 border border-secondary extra-small">Verified</span>
+                  <div class="text-muted extra-small mb-2 text-truncate">${h.address || destCity}</div>
+                  <div class="mt-auto d-flex justify-content-between align-items-center pt-2 border-top">
+                    <span class="text-warning small fw-semibold">⭐ ${h.rating || 4.5}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle extra-small">Verified</span>
                   </div>
                 </div>
               </div>
