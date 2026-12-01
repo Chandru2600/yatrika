@@ -542,10 +542,13 @@ def new_trip():
         num_days      = int(request.form.get("num_days") or 3)
         budget        = float(request.form.get("budget") or 25000)
         num_travelers = int(request.form.get("num_travelers") or 2)
-        travel_style  = request.form.get("travel_style", "adventure")
-        transport     = request.form.get("transport", "auto")
-        interests     = request.form.getlist("interests")
-        special_reqs  = request.form.getlist("special_requirements")
+        travel_style     = request.form.get("travel_style", "adventure")
+        transport        = request.form.get("transport", "auto")
+        trip_type        = request.form.get("trip_type", "round_trip")
+        return_transport = request.form.get("return_transport", "same")
+        next_stop        = request.form.get("next_stop", "").strip()
+        interests        = request.form.getlist("interests")
+        special_reqs     = request.form.getlist("special_requirements")
 
         if start_date and end_date:
             try:
@@ -581,6 +584,9 @@ def new_trip():
             "num_travelers":         num_travelers,
             "travel_style":          travel_style,
             "transport":             transport,
+            "trip_type":             trip_type,
+            "return_transport":      return_transport,
+            "next_stop":             next_stop,
             "interests":             interests,
             "special_requirements":  special_reqs
         }

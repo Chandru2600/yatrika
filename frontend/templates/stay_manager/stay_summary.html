@@ -226,6 +226,9 @@
                 <i class="bi bi-clock-history me-1"></i>
                 Total Travel Time: <strong>~{{ travel_time_summary.travel_hours_total }}h (~{{ travel_time_summary.travel_days_spent }}d)</strong> •
                 Effective Time at {{ destination }}: <strong>~{{ travel_time_summary.effective_stay_days }} days</strong> out of {{ num_days }} days
+                {% if travel_time_summary.overnight_nights_saved %}
+                • <span class="badge bg-success-subtle text-success">🌙 Overnight transit saves {{ travel_time_summary.overnight_nights_saved }} hotel night</span>
+                {% endif %}
               </div>
               {% endif %}
             </div>

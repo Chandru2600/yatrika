@@ -460,6 +460,32 @@
           <input type="hidden" name="budget" id="tripBudget" value="30000" />
         </div>
 
+        <!-- Row 3b: Trip Type & Return / Continuous Mode -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2 rounded-3"
+             style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);">
+          <div class="d-flex align-items-center gap-1 flex-wrap">
+            <span class="compact-input-label mb-0 me-1">Trip Type:</span>
+            <input type="hidden" name="trip_type" id="tripTypeInput" value="round_trip" />
+            <button type="button" class="btn btn-xs btn-outline-info active rounded-pill px-2 py-1 fw-bold" id="lpTripRound" onclick="setLaunchpadTripType('round_trip', this)">🔄 Round Trip</button>
+            <button type="button" class="btn btn-xs btn-outline-light rounded-pill px-2 py-1 fw-semibold" id="lpTripOneWay" onclick="setLaunchpadTripType('one_way', this)">➡️ One-Way</button>
+            <button type="button" class="btn btn-xs btn-outline-light rounded-pill px-2 py-1 fw-semibold" id="lpTripContinuous" onclick="setLaunchpadTripType('continuous', this)">🗺️ Continuous</button>
+          </div>
+          <div id="lpReturnModeWrap" class="d-flex align-items-center gap-2">
+            <label class="compact-input-label mb-0">Return Mode:</label>
+            <select name="return_transport" id="lpReturnTransport" class="form-select form-select-sm bg-dark text-white border-secondary" style="width: auto; font-size: 0.78rem;">
+              <option value="same">Same as Going</option>
+              <option value="train">🚆 Train</option>
+              <option value="bus">🚌 Bus</option>
+              <option value="flight">✈️ Flight</option>
+              <option value="car">🚗 Cab</option>
+            </select>
+          </div>
+          <div id="lpNextStopWrap" class="d-none align-items-center gap-2">
+            <label class="compact-input-label mb-0">Next Stop:</label>
+            <input type="text" name="next_stop" id="lpNextStop" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="e.g. Mysuru" style="width: 140px; font-size: 0.78rem;" />
+          </div>
+        </div>
+
         <!-- Row 4: Dual Launch Engines (Compact Side-by-Side) -->
         <div class="launch-action-grid">
           <!-- 1. Express AI Planner (~30s) -->
@@ -835,6 +861,26 @@
     form.submit();
   }
 
+  function setLaunchpadTripType(type, btn) {
+    const inp = document.getElementById('tripTypeInput');
+    if (inp) inp.value = type;
+    document.querySelectorAll('#lpTripRound, #lpTripOneWay, #lpTripContinuous').forEach(b => {
+      b.classList.remove('active', 'btn-outline-info');
+      b.classList.add('btn-outline-light');
+    });
+    if (btn) {
+      btn.classList.remove('btn-outline-light');
+      btn.classList.add('active', 'btn-outline-info');
+    }
+    const retWrap = document.getElementById('lpReturnModeWrap');
+    const nextWrap = document.getElementById('lpNextStopWrap');
+    if (retWrap) retWrap.classList.toggle('d-none', type !== 'round_trip');
+    if (nextWrap) {
+      nextWrap.classList.toggle('d-none', type !== 'continuous');
+      nextWrap.classList.toggle('d-flex', type === 'continuous');
+    }
+  }
+
   // ── 5. Step Studio Submission ───────────────────────────────
   function submitStepStudio() {
     if (!validateInputs()) return;
@@ -845,6 +891,8 @@
     const days = document.getElementById('tripDays').value || 3;
     const travelers = document.getElementById('tripTravelers').value || 2;
     const budget = document.getElementById('tripBudget').value || 30000;
+    const tripType = document.getElementById('tripTypeInput')?.value || 'round_trip';
+    const returnMode = document.getElementById('lpReturnTransport')?.value || 'same';
 
     const url = "{{ url_for('planner.wizard') }}" +
       "?destination=" + encodeURIComponent(dest) +
@@ -854,6 +902,8 @@
       "&days=" + encodeURIComponent(days) +
       "&travelers=" + encodeURIComponent(travelers) +
       "&budget=" + encodeURIComponent(budget) +
+      "&trip_type=" + encodeURIComponent(tripType) +
+      "&return_transport=" + encodeURIComponent(returnMode) +
       "&step=stay";
 
     window.location.href = url;

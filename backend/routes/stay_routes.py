@@ -230,7 +230,7 @@ def stay_summary_view():
 
     trip_type = request.args.get("trip_type", "round_trip").strip()
     return_transit = None
-    if trip_type == "round_trip" and request.args.get("return_title"):
+    if trip_type in ("round_trip", "continuous") and request.args.get("return_title"):
         return_transit = {
             "mode": request.args.get("return_mode", transit_info["mode"]).upper(),
             "title": request.args.get("return_title", ""),
@@ -245,11 +245,13 @@ def stay_summary_view():
         travel_hours_total = 0.0
     travel_days_spent = round(travel_hours_total / 24.0, 1) if travel_hours_total > 0 else 0.0
     effective_stay_days = max(0.5, round(num_days - travel_days_spent, 1)) if travel_hours_total > 0 else float(num_days)
+    is_overnight = "(+1" in str(transit_info.get("arrival", "")) or str(transit_info.get("departure", ""))[:2] in ("18", "19", "20", "21", "22", "23")
     travel_time_summary = {
         "trip_type": trip_type,
         "travel_hours_total": travel_hours_total,
         "travel_days_spent": travel_days_spent,
         "effective_stay_days": effective_stay_days,
+        "overnight_nights_saved": 1 if is_overnight and travel_hours_total >= 7.0 else 0,
     }
 
     # 1. Fetch Recommended Alternative Hotels Nearby

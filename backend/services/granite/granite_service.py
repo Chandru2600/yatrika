@@ -1054,6 +1054,10 @@ def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
     travelers = max(1, int(trip_data.get("num_travelers", 2) or 2))
     user_budget = float(trip_data.get("budget", 25000) or 25000)
     transport_mode = (trip_data.get("transport") or "train").lower()
+    trip_type = (trip_data.get("trip_type") or "round_trip").lower()
+    return_mode = (trip_data.get("return_transport") or "same").lower()
+    next_stop = (trip_data.get("next_stop") or "").strip()
+    source = (trip_data.get("source") or "Bengaluru").strip()
 
     budget_block = plan.get("budget") or {}
     est_total = float(
@@ -1065,12 +1069,91 @@ def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
     )
 
     transit_block = plan.get("transport") or {}
+    chosen_t = transit_block.get("chosen_details") or transit_block
     transit_hours = 0.0
-    dur_str = str(transit_block.get("travel_duration") or "")
+    dur_str = str(
+        chosen_t.get("travel_duration")
+        or chosen_t.get("duration")
+        or transit_block.get("travel_duration")
+        or transit_block.get("duration")
+        or ""
+    )
     h_m = re.search(r"(\d+)\s*h", dur_str)
     m_m = re.search(r"(\d+)\s*m", dur_str)
     if h_m or m_m:
         transit_hours = (int(h_m.group(1)) if h_m else 0) + ((int(m_m.group(1)) if m_m else 0) / 60.0)
+    elif transit_block.get("distance_km"):
+        transit_hours = round(float(transit_block["distance_km"]) / 48.0, 1)
+
+    # Compute Return Leg & Travel-Time-Aware Day/Night Accounting
+    return_leg = None
+    total_transit_hours = transit_hours
+    if trip_type == "round_trip":
+        try:
+            from backend.services.stay.stay_transport_service import get_stay_transport_options
+            ret_opts = get_stay_transport_options(dest, source, travelers=travelers)
+            eff_ret_mode = transport_mode if return_mode in ("same", "", "auto") else return_mode
+            chosen_ret = (ret_opts.get("all_options") or {}).get(eff_ret_mode) or {}
+            ret_scheds = chosen_ret.get("schedules") or []
+            top_ret = ret_scheds[0] if ret_scheds else {}
+            ret_dur = top_ret.get("duration") or chosen_ret.get("travel_duration") or dur_str or f"{max(2, round((ret_opts.get('distance_km') or 250) / 48))}h"
+            if top_ret or chosen_ret:
+                return_leg = {
+                    "route": f"{dest} ➔ {source}",
+                    "mode": eff_ret_mode.upper(),
+                    "title": top_ret.get("train_name") or top_ret.get("operator") or top_ret.get("title") or chosen_ret.get("mode_title") or f"{eff_ret_mode.title()} Return",
+                    "departure": top_ret.get("departure") or chosen_ret.get("departure_time", "18:00"),
+                    "arrival": top_ret.get("arrival") or chosen_ret.get("arrival_time", "06:30"),
+                    "duration": ret_dur,
+                    "fare_total": int(chosen_ret.get("total_cost") or ((top_ret.get("fare_per_seat") or chosen_ret.get("min_fare_per_seat") or 0) * travelers)),
+                }
+                rh = re.search(r"(\d+)\s*h", str(ret_dur))
+                rm = re.search(r"(\d+)\s*m", str(ret_dur))
+                ret_hrs = (int(rh.group(1)) if rh else 0) + ((int(rm.group(1)) if rm else 0) / 60.0)
+                if transit_hours <= 0:
+                    transit_hours = ret_hrs
+                total_transit_hours = transit_hours + (ret_hrs if ret_hrs > 0 else transit_hours)
+            else:
+                total_transit_hours = transit_hours * 2.0
+        except Exception:
+            total_transit_hours = transit_hours * 2.0
+    elif trip_type == "continuous" and next_stop:
+        return_leg = {
+            "route": f"{dest} ➔ {next_stop} (Continuous Next Leg)",
+            "mode": transport_mode.upper(),
+            "title": f"Onward leg to {next_stop}",
+            "departure": "Morning",
+            "arrival": "Onward",
+            "duration": "See onward schedule",
+            "fare_total": 0,
+        }
+
+    # Overnight transit night savings & Arrival/Departure day trimming
+    arr_str = str(transit_block.get("arrival_time") or "")
+    is_overnight_out = "(+1" in arr_str or (transit_hours >= 7.0 and str(transit_block.get("departure_time") or "").startswith(("18", "19", "20", "21", "22", "23")))
+    travel_days_spent = round(total_transit_hours / 24.0, 1)
+    effective_dest_days = max(0.5, round(days - travel_days_spent, 1))
+    overnight_hotel_nights_saved = 1 if is_overnight_out else 0
+
+    itinerary = plan.get("itinerary") or {}
+    days_list = itinerary.get("days") or []
+    if days_list and transit_hours >= 4.0:
+        d1 = days_list[0]
+        if isinstance(d1, dict) and d1.get("morning"):
+            d1["morning"]["arrival_note"] = f"Arrive from {source} (~{transit_block.get('arrival_time', 'mid-day')}), check in & freshen up"
+    if len(days_list) >= 2 and trip_type == "round_trip" and return_leg:
+        d_last = days_list[-1]
+        if isinstance(d_last, dict) and d_last.get("evening"):
+            d_last["evening"]["departure_note"] = f"Check out & leave 2h early for {return_leg['mode']} return ({dest} ➔ {source} at {return_leg['departure']})"
+
+    plan["return_leg"] = return_leg
+    plan["travel_time_summary"] = {
+        "trip_type": trip_type,
+        "total_transit_hours": round(total_transit_hours, 1),
+        "travel_days_spent": travel_days_spent,
+        "effective_dest_days": effective_dest_days,
+        "overnight_hotel_nights_saved": overnight_hotel_nights_saved,
+    }
 
     warnings = []
     suggested_changes = []
@@ -1099,9 +1182,9 @@ def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
             "reason": "Selects verified budget stays under ₹2,000/night.",
         })
 
-    if transit_hours > 0 and (transit_hours * 2.0) > (days * 11.0):
+    if total_transit_hours > 0 and total_transit_hours > (days * 11.0):
         warnings.append(
-            f"Round-trip transit (~{round(transit_hours * 2, 1)}h) takes over 45% of your {days}-day trip."
+            f"Total transit (~{round(total_transit_hours, 1)}h / ~{travel_days_spent}d) leaves only ~{effective_dest_days} effective days at {dest}."
         )
         suggested_changes.append({
             "label": f"Extend trip to {days + 1} days",

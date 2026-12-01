@@ -1098,6 +1098,33 @@
               </div>
             </div>
 
+            {% set tts = itinerary.travel_time_summary if itinerary.travel_time_summary is defined else None %}
+            {% set rleg = itinerary.return_leg if itinerary.return_leg is defined else None %}
+            {% if tts or rleg %}
+            <div class="dossier-section-card mt-4" style="background: #f0fdfa; border: 1.5px solid #99f6e4 !important;" id="travelTimeReturnSection">
+              <h3 class="dossier-section-title text-navy mb-2">
+                <i class="bi bi-arrow-left-right text-turquoise me-1"></i> Travel Time, Overnight Savings &amp; Return Journey
+              </h3>
+              {% if tts %}
+              <div class="small text-dark mb-2">
+                <strong>Trip Mode:</strong> {{ tts.trip_type|replace('_', ' ')|title }} •
+                <strong>Total Transit:</strong> ~{{ tts.total_transit_hours }}h (~{{ tts.travel_days_spent }}d) •
+                <strong>Effective Sightseeing Time:</strong> ~{{ tts.effective_dest_days }} days
+                {% if tts.overnight_hotel_nights_saved %}
+                • <span class="badge bg-success-subtle text-success">🌙 Overnight transit saves {{ tts.overnight_hotel_nights_saved }} hotel night</span>
+                {% endif %}
+              </div>
+              {% endif %}
+              {% if rleg %}
+              <div class="p-2 rounded-3 bg-white border small">
+                <strong>Return / Next Leg ({{ rleg.mode }}):</strong> {{ rleg.route }} — {{ rleg.title }}
+                ({{ rleg.departure }} ➔ {{ rleg.arrival }}, {{ rleg.duration }})
+                {% if rleg.fare_total %} • <strong>₹{{ "{:,}".format(rleg.fare_total) }}</strong>{% endif %}
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+
             {% set fr = itinerary.feasibility_report if itinerary.feasibility_report is defined else None %}
             {% if fr and not fr.is_feasible and (fr.warnings or fr.suggested_changes) %}
             <div class="dossier-section-card mt-4 border-warning" style="background: #fffbeb; border: 1.5px solid #fcd34d !important;" id="feasibilityAdvisorSection">

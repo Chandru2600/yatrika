@@ -252,8 +252,12 @@
             🔄 Round Trip (Go &amp; Return)
           </button>
           <button type="button" id="btnTripOneWay" class="d2d-sort-pill" onclick="setTripType('one_way', this)">
-            ➡️ One-Way / Continuous
+            ➡️ One-Way
           </button>
+          <button type="button" id="btnTripContinuous" class="d2d-sort-pill" onclick="setTripType('continuous', this)">
+            🗺️ Continuous (Next Stop)
+          </button>
+          <input type="text" id="stayNextStopInput" class="form-control form-control-sm d-none" placeholder="Next city (e.g. Mysuru)" style="width: 170px; font-size: 0.78rem;" onchange="onNextStopChanged()" />
         </div>
 
         <div class="d-flex align-items-center gap-2 flex-wrap" id="journeyLegTabs">
@@ -444,14 +448,36 @@ let transitMapInstance = null;
 
 function setTripType(type, btn) {
   tripType = type;
-  document.querySelectorAll('#btnTripRound, #btnTripOneWay').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#btnTripRound, #btnTripOneWay, #btnTripContinuous').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+  const nextInp = document.getElementById('stayNextStopInput');
+  if (nextInp) nextInp.classList.toggle('d-none', type !== 'continuous');
   const legTabs = document.getElementById('journeyLegTabs');
-  if (legTabs) legTabs.classList.toggle('d-none', tripType === 'one_way');
-  if (tripType === 'one_way' && activeLeg === 'return') {
+  if (legTabs) legTabs.classList.toggle('d-none', type === 'one_way');
+  const retLabel = document.querySelector('#legTabReturn span:nth-child(2)');
+  if (retLabel) {
+    if (type === 'continuous') {
+      const nxt = (nextInp?.value || '').trim() || 'Next Stop';
+      document.querySelector('#legTabReturn span:first-child').textContent = '2. Next Leg:';
+      retLabel.textContent = `${STAY_CTX.destination} ➔ ${nxt}`;
+    } else {
+      document.querySelector('#legTabReturn span:first-child').textContent = '2. Return:';
+      retLabel.textContent = `${STAY_CTX.destination} ➔ ${STAY_CTX.source}`;
+    }
+  }
+  if (type === 'one_way' && activeLeg === 'return') {
     switchJourneyLeg('outbound');
   }
   updateTelemetryAndDock();
+}
+
+function onNextStopChanged() {
+  cachedReturnResponse = null;
+  selectedReturnTransport = null;
+  setTripType('continuous', document.getElementById('btnTripContinuous'));
+  if (activeLeg === 'return') {
+    loadTransportMode(activeMode, document.querySelector(`.transport-mode-tab[data-mode="${activeMode}"]`));
+  }
 }
 
 function switchJourneyLeg(leg) {
@@ -557,7 +583,10 @@ async function loadTransportMode(mode, btnEl) {
   `;
 
   const reqSource = activeLeg === 'return' ? STAY_CTX.destination : STAY_CTX.source;
-  const reqDest = activeLeg === 'return' ? STAY_CTX.source : STAY_CTX.destination;
+  const nextStopVal = (document.getElementById('stayNextStopInput')?.value || '').trim();
+  const reqDest = activeLeg === 'return'
+    ? (tripType === 'continuous' && nextStopVal ? nextStopVal : STAY_CTX.source)
+    : STAY_CTX.destination;
 
   try {
     const res = await fetch('/stay-manager/api/transport', {
@@ -904,7 +933,9 @@ function updateTelemetryAndDock() {
     `;
   }
   if (timeNote) {
-    timeNote.textContent = `Total transit: ~${totalTransitHrs}h (~${travelDays}d) • Effective stay time: ~${effectiveDays} of ${totalTripDays} days.`;
+    const isOvernightOb = String(ob.arrival || '').includes('+1') || (obHrs >= 7 && /^(1[89]|2[0-3]|0[0-4]):/.test(String(ob.departure || '')));
+    const nightNote = isOvernightOb ? ' • 🌙 Overnight transit saves 1 hotel night' : '';
+    timeNote.textContent = `Total transit: ~${totalTransitHrs}h (~${travelDays}d) • Effective stay time: ~${effectiveDays} of ${totalTripDays} days${nightNote}.`;
   }
   if (timeWarn) {
     if (totalTransitHrs > totalTripDays * 11) {
