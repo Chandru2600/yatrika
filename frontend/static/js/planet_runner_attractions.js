@@ -43,6 +43,8 @@
       this.selectedCount = 0;
       this.targetSelectTotal = Math.min(this.attractionsList.length, 8);
       this.lastPinSelectTime = 0;
+      this.heading = Math.PI / 2;
+      this._spinAxis = new THREE.Vector3(0, 0, 1);
       this.onWindowResize = this.onWindowResize.bind(this);
 
       this.initDOM();
@@ -503,10 +505,21 @@
 
       this.time += 0.05;
 
-      // 1. Spin planet under the runner's feet (+Y moves toward -X while runner faces +X)
-      this.planetMesh.rotation.z += this.planetSpinVelocity;
+      // 1. Steer scout along a smooth multi-directional zigzag path all over the globe
+      const prevHeading = this.heading;
+      this.heading = Math.PI / 2
+        + Math.sin(this.time * 0.45) * 1.15
+        + Math.sin(this.time * 0.16) * 2.1;
+      const turnDelta = this.heading - prevHeading;
+
+      this.runner.rotation.y = this.heading;
+      this.runner.rotation.z = Math.max(-0.22, Math.min(0.22, -turnDelta * 5.0));
+
+      // Spin planet & clouds opposite to the scout's current heading
+      this._spinAxis.set(-Math.cos(this.heading), 0, Math.sin(this.heading)).normalize();
+      this.planetMesh.rotateOnWorldAxis(this._spinAxis, this.planetSpinVelocity);
       if (this.cloudMesh) {
-        this.cloudMesh.rotation.z += this.planetSpinVelocity * 0.45;
+        this.cloudMesh.rotateOnWorldAxis(this._spinAxis, this.planetSpinVelocity * 0.45);
         this.cloudMesh.rotation.y += 0.0012;
       }
       this.stars.rotation.y += 0.00035;
@@ -534,7 +547,9 @@
         this.rightArm.userData.elbow.rotation.x = -0.85 - Math.abs(stride) * 0.22;
       }
 
-      // Torso bobs vertically and slightly rolls
+      // Torso bobs vertically and gently sways across the globe crown
+      this.runner.position.x = Math.sin(this.time * 0.45) * 0.08;
+      this.runner.position.z = Math.cos(this.time * 0.32) * 0.06;
       this.runner.position.y = 0.22 + Math.abs(strideCos) * 0.032;
       this.torso.rotation.z = stride * 0.04;
       this.head.rotation.y = Math.sin(this.time * 2.0) * 0.1;
