@@ -143,3 +143,110 @@ def profile():
     """User profile page."""
     user = get_user_by_id(session["user_id"])
     return render_template("auth/profile.html", user=user)
+
+
+# ── Google OAuth 2.0 Sign-In ──────────────────────────────────
+
+@auth_bp.route("/google", methods=["GET"])
+def google_login():
+    """Initiate Google OAuth 2.0 Sign-In flow."""
+    import os
+    import secrets
+    import urllib.parse
+
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        flash("Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env.", "warning")
+        return redirect(url_for("auth.login"))
+
+    state = secrets.token_urlsafe(24)
+    session["google_oauth_state"] = state
+    session["google_oauth_next"] = request.args.get("next") or ""
+
+    redirect_uri = url_for("auth.google_callback", _external=True)
+    params = urllib.parse.urlencode({
+        "client_id": client_id,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state,
+        "prompt": "select_account",
+        "access_type": "online",
+    })
+    return redirect(f"https://accounts.google.com/o/oauth2/v2/auth?{params}")
+
+
+@auth_bp.route("/google/callback", methods=["GET"])
+def google_callback():
+    """Handle Google OAuth 2.0 callback, create/fetch user, and start session."""
+    import os
+    import requests as http_req
+    from backend.models.user import get_or_create_google_user, migrate_guest_trips_to_user
+
+    if request.args.get("error"):
+        flash("Google Sign-In was cancelled or denied.", "warning")
+        return redirect(url_for("auth.login"))
+
+    expected_state = session.pop("google_oauth_state", None)
+    next_page = session.pop("google_oauth_next", "") or None
+    req_state = request.args.get("state")
+    code = request.args.get("code")
+
+    if not expected_state or req_state != expected_state or not code:
+        flash("Invalid or expired Google Sign-In state. Please try again.", "danger")
+        return redirect(url_for("auth.login"))
+
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+    redirect_uri = url_for("auth.google_callback", _external=True)
+
+    try:
+        tok_resp = http_req.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code",
+            },
+            timeout=10,
+        )
+        tok_resp.raise_for_status()
+        access_token = tok_resp.json().get("access_token")
+        if not access_token:
+            raise ValueError("Missing access token from Google.")
+
+        info_resp = http_req.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=10,
+        )
+        info_resp.raise_for_status()
+        g_user = info_resp.json()
+        email = (g_user.get("email") or "").strip().lower()
+        if not email:
+            raise ValueError("Google account did not return an email address.")
+
+        name = g_user.get("name") or email.split("@")[0]
+        avatar = g_user.get("picture")
+
+        old_guest_id = session.get("user_id") if session.get("is_guest") else None
+        user = get_or_create_google_user(name=name, email=email, avatar=avatar)
+        if old_guest_id and old_guest_id != user["id"]:
+            migrate_guest_trips_to_user(old_guest_id, user["id"])
+
+        session.permanent = True
+        session["user_id"] = user["id"]
+        session["user_name"] = user["name"]
+        session["user_role"] = user["role"]
+        if avatar:
+            session["user_avatar"] = avatar
+        session.pop("is_guest", None)
+
+        flash(f"Signed in with Google as {user['name']}!", "success")
+        return redirect(next_page or url_for("main.launchpad"))
+    except Exception as exc:
+        flash(f"Google Sign-In failed: {exc}", "danger")
+        return redirect(url_for("auth.login"))

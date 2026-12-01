@@ -113,3 +113,23 @@ def migrate_guest_trips_to_user(guest_user_id: int, target_user_id: int) -> int:
     execute_query("UPDATE trips SET user_id = ? WHERE user_id = ?", (target_user_id, guest_user_id))
     execute_query("UPDATE saved_trips SET user_id = ? WHERE user_id = ?", (target_user_id, guest_user_id))
     return 1
+
+
+def get_or_create_google_user(name: str, email: str, avatar: str = None):
+    """Fetch existing user by email or create a new verified Google account user."""
+    import secrets
+
+    email_clean = (email or "").strip().lower()
+    name_clean = (name or email_clean.split("@")[0] or "Traveler").strip()
+    existing = get_user_by_email(email_clean)
+    if existing:
+        if avatar:
+            execute_query("UPDATE users SET avatar = ? WHERE id = ?", (avatar, existing["id"]))
+        update_last_login(existing["id"])
+        return get_user_by_id(existing["id"])
+
+    user_id = create_user(name_clean, email_clean, secrets.token_urlsafe(24), role="user")
+    if avatar:
+        execute_query("UPDATE users SET avatar = ? WHERE id = ?", (avatar, user_id))
+    update_last_login(user_id)
+    return get_user_by_id(user_id)
