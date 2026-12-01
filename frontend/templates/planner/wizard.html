@@ -230,6 +230,21 @@
       <div class="row g-3 h-100">
         <div class="col-lg-8 d-flex flex-column h-100">
           <div class="glass-card d-flex flex-column h-100 p-2" id="transitHubSection">
+            {% set w_trip_type = request.args.get('trip_type', 'round_trip') %}
+            {% set w_stops = request.args.get('multi_stops', '') %}
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-2 py-1 mb-2 rounded-3"
+                 style="background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(45, 212, 191, 0.25);">
+              <span class="extra-small fw-bold text-navy">
+                {% if w_trip_type == 'continuous' %}
+                  🗺️ Multi-Destination Circuit{% if w_stops %} ({{ w_stops }}){% endif %}
+                {% elif w_trip_type == 'one_way' %}
+                  ➡️ One-Way Journey (No Return Leg)
+                {% else %}
+                  🔄 Round Trip (Outbound &amp; Return Synced)
+                {% endif %}
+              </span>
+              <span class="badge bg-dark text-turquoise extra-small">{{ w_trip_type|replace('_', ' ')|title }}</span>
+            </div>
             <!-- Multimodal Segmented Tabs & Filter Bar (Ultra-compact, low profile) -->
             <div class="d2d-top-bar d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2 flex-shrink-0">
               <!-- Ultra-compact Pill Tabs -->

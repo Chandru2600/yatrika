@@ -1057,6 +1057,10 @@ def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
     trip_type = (trip_data.get("trip_type") or "round_trip").lower()
     return_mode = (trip_data.get("return_transport") or "same").lower()
     next_stop = (trip_data.get("next_stop") or "").strip()
+    multi_stops = [s.strip() for s in (trip_data.get("multi_stops") or []) if str(s).strip()]
+    if not multi_stops and next_stop:
+        multi_stops = [next_stop]
+    return_to_origin = bool(trip_data.get("return_to_origin", True))
     source = (trip_data.get("source") or "Bengaluru").strip()
 
     budget_block = plan.get("budget") or {}
@@ -1117,16 +1121,37 @@ def cross_verify_and_advise_trip(plan: dict, trip_data: dict) -> dict:
                 total_transit_hours = transit_hours * 2.0
         except Exception:
             total_transit_hours = transit_hours * 2.0
-    elif trip_type == "continuous" and next_stop:
-        return_leg = {
-            "route": f"{dest} ➔ {next_stop} (Continuous Next Leg)",
-            "mode": transport_mode.upper(),
-            "title": f"Onward leg to {next_stop}",
-            "departure": "Morning",
-            "arrival": "Onward",
-            "duration": "See onward schedule",
-            "fare_total": 0,
-        }
+    elif trip_type == "continuous" and multi_stops:
+        stops_chain = [dest] + multi_stops + ([source] if return_to_origin else [])
+        circuit_legs = []
+        for i in range(len(stops_chain) - 1):
+            leg_from, leg_to = stops_chain[i], stops_chain[i + 1]
+            leg_dur = dur_str or "4h"
+            leg_fare = 0
+            try:
+                from backend.services.stay.stay_transport_service import get_stay_transport_options
+                l_opts = get_stay_transport_options(leg_from, leg_to, travelers=travelers)
+                l_chosen = (l_opts.get("all_options") or {}).get(transport_mode) or (l_opts.get("all_options") or {}).get("bus") or {}
+                l_scheds = l_chosen.get("schedules") or []
+                l_top = l_scheds[0] if l_scheds else {}
+                leg_dur = l_top.get("duration") or l_chosen.get("travel_duration") or f"{max(2, round((l_opts.get('distance_km') or 180) / 48))}h"
+                leg_fare = int(l_chosen.get("total_cost") or ((l_top.get("fare_per_seat") or l_chosen.get("min_fare_per_seat") or 0) * travelers))
+                lh = re.search(r"(\d+)\s*h", str(leg_dur))
+                lm = re.search(r"(\d+)\s*m", str(leg_dur))
+                total_transit_hours += (int(lh.group(1)) if lh else 0) + ((int(lm.group(1)) if lm else 0) / 60.0)
+            except Exception:
+                total_transit_hours += 4.0
+            circuit_legs.append({
+                "route": f"{leg_from} ➔ {leg_to}",
+                "mode": transport_mode.upper(),
+                "title": f"Circuit Leg {i + 2}",
+                "departure": "Morning",
+                "arrival": "Afternoon",
+                "duration": leg_dur,
+                "fare_total": leg_fare,
+            })
+        return_leg = circuit_legs[0] if circuit_legs else None
+        plan["circuit_legs"] = circuit_legs
 
     # Overnight transit night savings & Arrival/Departure day trimming
     arr_str = str(transit_block.get("arrival_time") or "")

@@ -546,7 +546,9 @@ def new_trip():
         transport        = request.form.get("transport", "auto")
         trip_type        = request.form.get("trip_type", "round_trip")
         return_transport = request.form.get("return_transport", "same")
-        next_stop        = request.form.get("next_stop", "").strip()
+        multi_stops      = [s.strip() for s in request.form.getlist("multi_stops") if s.strip()]
+        next_stop        = request.form.get("next_stop", "").strip() or (multi_stops[0] if multi_stops else "")
+        return_to_origin = request.form.get("return_to_origin", "1") in ("1", "true", "on", "yes")
         interests        = request.form.getlist("interests")
         special_reqs     = request.form.getlist("special_requirements")
 
@@ -586,6 +588,8 @@ def new_trip():
             "transport":             transport,
             "trip_type":             trip_type,
             "return_transport":      return_transport,
+            "multi_stops":           multi_stops,
+            "return_to_origin":      return_to_origin,
             "next_stop":             next_stop,
             "interests":             interests,
             "special_requirements":  special_reqs

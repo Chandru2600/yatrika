@@ -1100,14 +1100,23 @@
 
             {% set tts = itinerary.travel_time_summary if itinerary.travel_time_summary is defined else None %}
             {% set rleg = itinerary.return_leg if itinerary.return_leg is defined else None %}
-            {% if tts or rleg %}
+            {% set clegs = itinerary.circuit_legs if itinerary.circuit_legs is defined else None %}
+            {% if tts or rleg or clegs %}
             <div class="dossier-section-card mt-4" style="background: #f0fdfa; border: 1.5px solid #99f6e4 !important;" id="travelTimeReturnSection">
               <h3 class="dossier-section-title text-navy mb-2">
-                <i class="bi bi-arrow-left-right text-turquoise me-1"></i> Travel Time, Overnight Savings &amp; Return Journey
+                <i class="bi bi-arrow-left-right text-turquoise me-1"></i>
+                {% if tts and tts.trip_type == 'continuous' %}
+                  Multi-Destination Circuit &amp; Travel Time
+                {% elif tts and tts.trip_type == 'one_way' %}
+                  One-Way Journey &amp; Travel Time
+                {% else %}
+                  Round Trip Return &amp; Travel Time
+                {% endif %}
               </h3>
               {% if tts %}
               <div class="small text-dark mb-2">
-                <strong>Trip Mode:</strong> {{ tts.trip_type|replace('_', ' ')|title }} •
+                <strong>Trip Type:</strong>
+                <span class="badge bg-dark text-turquoise ms-1 me-2">{{ 'Multi-Destination' if tts.trip_type == 'continuous' else tts.trip_type|replace('_', ' ')|title }}</span>
                 <strong>Total Transit:</strong> ~{{ tts.total_transit_hours }}h (~{{ tts.travel_days_spent }}d) •
                 <strong>Effective Sightseeing Time:</strong> ~{{ tts.effective_dest_days }} days
                 {% if tts.overnight_hotel_nights_saved %}
@@ -1115,7 +1124,16 @@
                 {% endif %}
               </div>
               {% endif %}
-              {% if rleg %}
+              {% if clegs %}
+              <div class="d-flex flex-column gap-2">
+                {% for cl in clegs %}
+                <div class="p-2 rounded-3 bg-white border small">
+                  <strong>{{ cl.title }} ({{ cl.mode }}):</strong> {{ cl.route }} — {{ cl.departure }} ➔ {{ cl.arrival }} ({{ cl.duration }})
+                  {% if cl.fare_total %} • <strong>₹{{ "{:,}".format(cl.fare_total) }}</strong>{% endif %}
+                </div>
+                {% endfor %}
+              </div>
+              {% elif rleg %}
               <div class="p-2 rounded-3 bg-white border small">
                 <strong>Return / Next Leg ({{ rleg.mode }}):</strong> {{ rleg.route }} — {{ rleg.title }}
                 ({{ rleg.departure }} ➔ {{ rleg.arrival }}, {{ rleg.duration }})
