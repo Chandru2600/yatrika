@@ -802,14 +802,6 @@
 
               {% set tl_days = tl_obj.get("days", []) if tl_obj is mapping else [] %}
               {% if tl_days %}
-                {% if tl_obj.get("warnings") %}
-                <div class="alert alert-warning rounded-3 py-2 px-3 small mb-3">
-                  <i class="bi bi-info-circle-fill me-1"></i>
-                  {% for w in tl_obj.get("warnings", [])[:3] %}
-                    <div>{{ w }}</div>
-                  {% endfor %}
-                </div>
-                {% endif %}
                 {% for td in tl_days %}
                 <div class="daily-loop-card mb-4">
                   <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: #E2E8F0 !important;">

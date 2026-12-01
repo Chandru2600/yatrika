@@ -1868,12 +1868,6 @@ async function renderTimeline() {
       s4TotalDrive.textContent = `${tl.total_distance_km} km · ${tl.total_drive_label}`;
     }
 
-    const warningsHtml = (tl.warnings && tl.warnings.length)
-      ? `<div class="alert alert-warning py-2 px-3 extra-small mb-2 rounded-3">
-           ${tl.warnings.map(w => `<div><i class="bi bi-exclamation-triangle-fill me-1"></i>${w}</div>`).join('')}
-         </div>`
-      : '';
-
     const eventsHtml = dayObj.events.map(ev => buildEventCard({
       time: `${ev.start_time}–${ev.end_time}`,
       type: ev.type,
@@ -1885,7 +1879,6 @@ async function renderTimeline() {
     })).join('');
 
     cont.innerHTML = `
-      ${warningsHtml}
       <div class="tl-days-wrap">
         <div class="tl-day-col mb-2">
           <div class="tl-day-header">
