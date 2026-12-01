@@ -431,13 +431,17 @@
         </div>
 
         <!-- Dynamic Multi-Destination Route Stops (Only shown when Multi-Destination is active) -->
-        <div id="multiStopBuilder" class="d-none mb-3 p-3 rounded-3" style="background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(45, 212, 191, 0.28);">
+        <div id="multiStopBuilder" class="d-none mb-3 p-3 rounded-4" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(45, 212, 191, 0.28);">
           <div class="d-flex align-items-center justify-content-between mb-2">
-            <span class="compact-input-label mb-0 text-turquoise"><i class="bi bi-signpost-split me-1"></i> Additional Circuit Stops</span>
-            <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0 fw-bold" onclick="addMultiStopField()">+ Add Stop</button>
+            <span class="compact-input-label mb-0 text-turquoise"><i class="bi bi-signpost-split me-1"></i> Next Circuit Stops</span>
+            <button type="button" class="btn btn-xs rounded-pill px-3 py-1 fw-bold"
+                    style="background: rgba(20, 184, 166, 0.16); border: 1px solid rgba(45, 212, 191, 0.45); color: #2dd4bf; font-size: 0.74rem;"
+                    onclick="addMultiStopField()">
+              <i class="bi bi-plus-lg me-1"></i>Add Stop
+            </button>
           </div>
           <div id="multiStopsList" class="d-flex flex-column gap-2"></div>
-          <div class="form-check mt-2">
+          <div class="form-check mt-2 pt-1">
             <input class="form-check-input" type="checkbox" name="return_to_origin" value="1" id="returnToOriginCheck" checked />
             <label class="form-check-label extra-small text-white-50" for="returnToOriginCheck">
               🔄 Return to Origin at end of circuit (Multi-Destination Round Trip)
@@ -872,11 +876,29 @@
     const row = document.createElement('div');
     row.className = 'd-flex align-items-center gap-2';
     row.innerHTML = `
-      <span class="badge bg-dark text-turquoise border border-secondary">Stop ${idx}</span>
-      <input type="text" name="multi_stops" class="form-control form-control-sm bg-dark text-white border-secondary" placeholder="Next city (e.g. Mysuru, Ooty)..." value="${val}" />
-      <button type="button" class="btn btn-xs btn-outline-danger rounded-pill px-2" onclick="this.parentElement.remove()">×</button>
+      <span class="badge rounded-pill px-2 py-1 flex-shrink-0" style="background: rgba(20, 184, 166, 0.14); border: 1px solid rgba(45, 212, 191, 0.35); color: #2dd4bf; font-size: 0.72rem;">Stop ${idx}</span>
+      <div class="place-autocomplete-container flex-grow-1" data-type="destination">
+        <div class="place-input-box">
+          <i class="bi bi-pin-map text-turquoise"></i>
+          <input type="text" name="multi_stops" class="place-text-input"
+                 placeholder="Search next destination (e.g. Mysuru, Ooty, Hampi)..."
+                 value="${val}" autocomplete="off" />
+          <button type="button" class="place-clear-btn d-none" title="Clear stop"><i class="bi bi-x-lg"></i></button>
+          <div class="place-indicator-chip d-none"><span class="place-chip-badge"></span></div>
+        </div>
+        <div class="place-rec-dropdown d-none"></div>
+      </div>
+      <button type="button" class="btn btn-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+              style="width: 34px; height: 34px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171;"
+              title="Remove stop"
+              onclick="this.parentElement.remove()">
+        <i class="bi bi-x-lg" style="font-size: 0.75rem;"></i>
+      </button>
     `;
     list.appendChild(row);
+    if (typeof window.initAllPlaceAutocompletes === 'function') {
+      window.initAllPlaceAutocompletes();
+    }
   }
 
   function setLaunchpadTripType(type, btn) {
