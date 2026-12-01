@@ -701,3 +701,231 @@
     font-size: 0.85rem !important;
   }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   5. PHONE-WIDTH PLANNER WIZARD FIXES (max-width: 640px)
+      Added 2026-12-01 from real ~390px phone screenshots of the
+      Step Studio wizard. Scope: phone widths ONLY — every rule lives
+      inside this media query, so desktop (>= 992px) is untouched.
+   ═════════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+
+  /* ── Defect 1 & 2: Train ticket card overflows the viewport ──────
+     Root cause: the 175px fare stub + the flightline squeezed the
+     middle "corridor" column, so the arrival time/station and the
+     duration badge were clipped at the right edge and the corridor
+     labels stacked one word per line. On phones the card stacks
+     vertically (details full-width, fare stub as a full-width footer),
+     so the flightline gets the whole card width. */
+  .d2d-ticket-card {
+    flex-direction: column !important;
+  }
+  .d2d-ticket-main {
+    min-width: 0 !important;
+    padding: 12px 14px !important;
+  }
+  .d2d-ticket-header {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+  .d2d-ticket-header .badge {
+    flex-shrink: 0 !important;
+  }
+  .d2d-ticket-flightline {
+    gap: 8px !important;
+    /* Phone widths: put the two times on one row and the corridor
+       strip (label + line + legs) on its own full-width row below.
+       Otherwise the corridor column gets ~80px and its labels stack
+       one word per line. */
+    flex-wrap: wrap !important;
+  }
+  .d2d-time-point {
+    min-width: 0 !important;
+    flex: 1 1 40% !important;
+  }
+  .d2d-time-point.arr {
+    text-align: right !important;
+  }
+  .d2d-time-val {
+    font-size: 1.1rem !important;
+  }
+  .d2d-station-val {
+    max-width: 110px !important;
+  }
+  .d2d-flightpath {
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+    order: 3 !important;
+    padding: 0 !important;
+  }
+  .d2d-flightpath > span {
+    text-align: center !important;
+    line-height: 1.35 !important;
+  }
+  .d2d-flightpath-icon {
+    font-size: 0.72rem !important;
+    line-height: 1.35 !important;
+    text-align: center !important;
+  }
+  /* Perforated divider becomes horizontal between the stacked halves. */
+  .d2d-ticket-divider {
+    width: auto !important;
+    height: 1px !important;
+    border-left: none !important;
+    border-top: 2px dashed rgba(0, 0, 0, 0.12) !important;
+    margin: 0 8px !important;
+  }
+  [data-theme="dark"] .d2d-ticket-divider {
+    border-top-color: rgba(255, 255, 255, 0.15) !important;
+  }
+  .d2d-ticket-divider::before {
+    top: -8px !important;
+    left: -14px !important;
+  }
+  .d2d-ticket-divider::after {
+    top: -8px !important;
+    bottom: auto !important;
+    right: -14px !important;
+    left: auto !important;
+  }
+  .d2d-ticket-stub {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 12px 14px !important;
+    align-items: stretch !important;
+  }
+
+  /* ── Defect 6: "Pathway Pending" text clipped behind the yellow ──
+     pill. Stack the header vertically on phones so the text and the
+     pill can never overlap. */
+  .d2d-stepper-header {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+  }
+  .d2d-stepper-header > div {
+    min-width: 0 !important;
+  }
+
+  /* ── Defect 3 & 4: Timeline time hidden behind the icon circle, ──
+     and titles truncated with "...". The time column was 52px (44px
+     at <=600px) while "08:00–08:30" needs ~72px, so it ran under the
+     36px dot. Widen the time column, shrink the dot, and let titles
+     wrap to two lines instead of truncating. */
+  .tl-event {
+    grid-template-columns: 86px 32px 1fr auto !important;
+    padding: 10px 8px !important;
+    gap: 0 6px !important;
+  }
+  .tl-event-time {
+    font-size: 0.72rem !important;
+    text-align: left !important;
+    padding-top: 10px !important;
+  }
+  .tl-event-dot {
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 0.9rem !important;
+  }
+  .tl-event:not(:last-child) .tl-event-dot::after {
+    left: calc(86px + 6px + 16px) !important;
+    top: calc(10px + 32px) !important;
+    height: calc(100% - 32px + 1px) !important;
+  }
+  .tl-event-title {
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+  }
+  .tl-event-title .text-truncate {
+    white-space: normal !important;
+    /* NOTE: overflow must stay hidden (not visible) or the 2-line
+       clamp below cannot clip — visible overflow makes the extra
+       lines paint over the subtitle. */
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+  }
+
+  /* ── Defect 10: Day summary footer ("Day 4 local drive ... Trip ──
+     total ...") wrapped mid-phrase with a dangling "·". Stack the two
+     halves into a clean two-line summary on phones. */
+  .tl-day-footer {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+  }
+  /* Same family: the floating map distance banner pill. Let it wrap
+     cleanly instead of squeezing onto one clipped line. */
+  .map-distance-banner .bg-dark {
+    flex-wrap: wrap !important;
+    border-radius: 14px !important;
+  }
+
+  /* ── Defect 5: Finalize pillar tabs overlap ──────────────────────
+     Root cause: tabs were flex:1 with a 120px min-width while labels
+     ("4. Base Camp & Stays") are ~135px, so text spilled onto the
+     next tab. On phones each tab sizes to its own label. */
+  .pillar-tabs-container {
+    scroll-padding-left: 12px !important;
+    scroll-padding-right: 12px !important;
+    padding-right: 12px !important;
+  }
+  .pillar-tab-btn {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+
+  /* ── Defect 7: Horizontal scrollers clip their last item ────────
+     End padding + scroll-padding so the last tab/chip/pill (Car mode
+     tab, "After..." filter, Day 4 pill, Stage 3 first category chip)
+     is fully reachable/visible instead of half-cut at the edge. */
+  .d2d-mode-tabs,
+  .d2d-sort-pills,
+  .filter-bar,
+  .day-selector,
+  .d2d-track-row {
+    scroll-padding-left: 12px !important;
+    scroll-padding-right: 12px !important;
+    padding-right: 12px !important;
+  }
+  .day-btn {
+    flex-shrink: 0 !important;
+  }
+
+  /* ── Defect 9: "Save Trip to Dashboard" wraps to 3 lines ────────
+     The Stage 5 footer crowds back + Explore More + Save into one
+     row. Let the footer wrap and put Save on its own full-width row,
+     one line, no wrap. Reserve extra bottom room for the taller
+     footer so no wizard content hides behind it. */
+  #wstep-5 .step-footer {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  #wstep-5 .step-footer .btn-wizard-back,
+  #wstep-5 .step-footer .btn-ibm {
+    white-space: nowrap !important;
+  }
+  /* The action group is a plain <div> wrapper around Explore More +
+     Save. Flatten it (display:contents) so the three controls become
+     direct footer items: back + Explore More share row 1, and Save
+     takes a full-width row 2 on one line. Without this, the wrapper's
+     min-content width (both buttons side by side, nowrap) exceeds the
+     footer and the Save button is clipped at the right edge. */
+  #wstep-5 .step-footer > div {
+    display: contents !important;
+  }
+  #wstep-5 .step-footer .btn-dossier-action {
+    flex: 1 1 100% !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    font-size: 0.85rem !important;
+  }
+  .wizard-container {
+    padding-bottom: 130px !important;
+  }
+}

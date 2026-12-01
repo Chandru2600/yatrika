@@ -287,6 +287,11 @@
     padding: 8px 4px;
     font-size: 16px !important;
   }
+  /* Phone widths: shrink the placeholder so the full hint fits on one
+     line instead of truncating mid-example ("e.g. Coorg, G..."). */
+  .ripple-search-input::placeholder {
+    font-size: 0.62rem;
+  }
   .ripple-search-btn {
     width: 100%;
     min-height: 48px;
@@ -301,7 +306,9 @@
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     justify-content: flex-start;
-    padding: 6px 4px;
+    padding: 6px 12px 6px 4px;
+    scroll-padding-left: 12px;
+    scroll-padding-right: 12px;
     gap: 8px;
     width: 100%;
   }

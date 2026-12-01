@@ -1845,6 +1845,7 @@ async function renderTimeline() {
       tabs += `<button type="button" class="day-btn ${State.activeTimelineDay === d ? 'active' : ''}" onclick="switchTimelineDay(${d}, this)">Day ${d}</button>`;
     }
     ds.innerHTML = tabs;
+    scrollActiveDayBtnIntoView();
   }
 
   const stage4DayCountBadge = document.getElementById('stage4DayCountBadge');
@@ -1960,6 +1961,17 @@ async function renderTimeline() {
         </div>
       </div>
     </div>`;
+}
+
+/* Mobile-only: keep the active day pill visible inside the horizontal
+   day scroller (phone widths). No-op on desktop — guarded by matchMedia,
+   so desktop rendering and behaviour are unchanged. */
+function scrollActiveDayBtnIntoView() {
+  if (!window.matchMedia || !window.matchMedia('(max-width: 991px)').matches) return;
+  const activeBtn = document.querySelector('#daySelector .day-btn.active');
+  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+    activeBtn.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+  }
 }
 
 function switchTimelineDay(dayNum, btnEl) {
