@@ -233,21 +233,23 @@
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 px-2 py-1 mb-2 rounded-3"
                  style="background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(45, 212, 191, 0.25);">
               <div class="d-flex align-items-center gap-2 flex-wrap">
+                {% set w_src = request.args.get('source') or source or 'Bengaluru' %}
+                {% set w_dst = request.args.get('destination') or destination or 'Coorg' %}
                 <button type="button" id="btnTransitOnward" class="d2d-tab-btn active py-1 px-2" onclick="setTransitDirection('onward')">
                   <span>1. Going:</span>
-                  <span class="text-turquoise" id="wOnwardRouteLbl">{{ source or 'Bengaluru' }} ➔ {{ destination or 'Coorg' }}</span>
+                  <span class="text-turquoise" id="wOnwardRouteLbl">{{ w_src }} ➔ {{ w_dst }}</span>
                   <span class="badge bg-success-subtle text-success d-none" id="wOutboundDoneBadge">✓</span>
                 </button>
                 <button type="button" id="btnTransitReturn" class="d2d-tab-btn py-1 px-2" onclick="setTransitDirection('return')">
                   <span>2. Back Travel:</span>
-                  <span class="text-coral" id="wReturnRouteLbl">{{ destination or 'Coorg' }} ➔ {{ source or 'Bengaluru' }}</span>
+                  <span class="text-coral" id="wReturnRouteLbl">{{ w_dst }} ➔ {{ w_src }}</span>
                   <span class="badge bg-success-subtle text-success d-none" id="wReturnDoneBadge">✓</span>
                 </button>
               </div>
               <div class="d-flex align-items-center gap-1">
                 <label for="wReturnDestInput" class="extra-small fw-semibold text-muted mb-0">Back to:</label>
                 <input type="text" id="wReturnDestInput" class="form-control form-control-sm"
-                       value="{{ source or 'Bengaluru' }}" placeholder="Return destination..."
+                       value="{{ w_src }}" placeholder="Return destination..."
                        style="width: 155px; font-size: 0.76rem;"
                        onchange="onWizardReturnDestChange()" />
               </div>

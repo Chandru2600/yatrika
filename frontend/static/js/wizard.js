@@ -4956,20 +4956,32 @@ function switchTransitTab(tabMode) {
   renderActiveTransitOptions();
 }
 
+function syncStage2RouteLabels() {
+  const src = (State.source || 'Bengaluru').split(',')[0].trim();
+  const dst = (State.dest || 'Coorg').split(',')[0].trim();
+  const retInp = document.getElementById('wReturnDestInput');
+  if (retInp && !retInp.dataset.userEdited) {
+    retInp.value = src;
+  }
+  const retDest = (retInp?.value || '').trim() || src;
+  const onLbl = document.getElementById('wOnwardRouteLbl');
+  const retLbl = document.getElementById('wReturnRouteLbl');
+  if (onLbl) onLbl.textContent = `${src} ➔ ${dst}`;
+  if (retLbl) retLbl.textContent = `${dst} ➔ ${retDest}`;
+}
+
 function setTransitDirection(dir) {
   State.transitDirection = dir;
   document.getElementById('btnTransitOnward')?.classList.toggle('active', dir === 'onward');
   document.getElementById('btnTransitReturn')?.classList.toggle('active', dir === 'return');
-  const retDest = (document.getElementById('wReturnDestInput')?.value || '').trim() || State.source || 'Bengaluru';
-  const retLbl = document.getElementById('wReturnRouteLbl');
-  if (retLbl && State.dest) retLbl.textContent = `${State.dest} ➔ ${retDest}`;
+  syncStage2RouteLabels();
   fetchInterCityTransit(State.transitMode || 'train', State.transitClass);
 }
 
 function onWizardReturnDestChange() {
-  const retDest = (document.getElementById('wReturnDestInput')?.value || '').trim() || State.source || 'Bengaluru';
-  const retLbl = document.getElementById('wReturnRouteLbl');
-  if (retLbl && State.dest) retLbl.textContent = `${State.dest} ➔ ${retDest}`;
+  const retInp = document.getElementById('wReturnDestInput');
+  if (retInp) retInp.dataset.userEdited = '1';
+  syncStage2RouteLabels();
   State.returnTransit = null;
   document.getElementById('wReturnDoneBadge')?.classList.add('d-none');
   if (State.transitDirection === 'return') {
@@ -4993,6 +5005,7 @@ function sortTransitList(sortMode) {
 
 /* ── Inter-City Transit Fetch & Update ────────────────────────────── */
 async function fetchInterCityTransit(forcedMode, forcedClass) {
+  syncStage2RouteLabels();
   const mode = forcedMode || State.transitMode || 'train';
   const cls  = forcedClass || State.transitClass || null;
   State.transitMode = mode;
