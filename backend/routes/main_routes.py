@@ -59,14 +59,24 @@ def dashboard():
     saved        = get_saved_trips(user_id)
 
     fallback_img = "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=80&auto=format&fit=crop"
+    reliable_covers = {
+        "goa": "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80&auto=format&fit=crop",
+        "coorg": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&q=80&auto=format&fit=crop",
+        "munnar": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80&auto=format&fit=crop",
+        "gokarna": "https://images.unsplash.com/photo-1582510003544-4d00b7f74220?w=800&q=80&auto=format&fit=crop",
+        "hampi": "https://images.unsplash.com/photo-1600100397608-f010f423b971?w=800&q=80&auto=format&fit=crop",
+        "lonavala": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&q=80&auto=format&fit=crop",
+        "ooty": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?w=800&q=80&auto=format&fit=crop",
+    }
     enriched_trips = []
     for t in trips:
         td = dict(t)
         d_low = (td.get("destination") or "").lower()
-        td["cover_img"] = next(
-            (v for k, v in DESTINATION_AUTHENTIC_PHOTOS.items() if k in d_low),
-            fallback_img,
-        )
+        chosen = next((v for k, v in reliable_covers.items() if k in d_low), None)
+        if not chosen:
+            wiki_img = next((v for k, v in DESTINATION_AUTHENTIC_PHOTOS.items() if k in d_low), "")
+            chosen = wiki_img if (wiki_img and "upload.wikimedia.org" not in wiki_img) else fallback_img
+        td["cover_img"] = chosen
         enriched_trips.append(td)
 
     # Quick weather tip for most recent destination
