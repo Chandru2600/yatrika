@@ -8,7 +8,7 @@
 const State = {
   step: 1,
   source: '', sourceLat: null, sourceLon: null,
-  dest: '',   destLat:   null, destLon:   null,
+  dest: '', destLat: null, destLon: null,
   days: 3, travelers: 2, budget: 15000, budgetPerPerson: 15000,
   transport: 'car', style: 'Adventure',
   transitMode: 'car', transitCost: 0, transitCostPerPerson: 0, arrivalTime: '10:00',
@@ -59,7 +59,7 @@ function saveStateToLS() {
       customPoolActivities: State.customPoolActivities || [],
     };
     localStorage.setItem(LS_KEY, JSON.stringify(snap));
-  } catch(e) {}
+  } catch (e) { }
 }
 function loadStateFromLS() {
   try {
@@ -67,12 +67,12 @@ function loadStateFromLS() {
     if (!raw) return false;
     const snap = JSON.parse(raw);
     Object.assign(State, {
-      source: snap.source||'', sourceLat: snap.sourceLat, sourceLon: snap.sourceLon,
-      dest: snap.dest||'', destLat: snap.destLat, destLon: snap.destLon,
-      days: snap.days||3, travelers: snap.travelers||2,
+      source: snap.source || '', sourceLat: snap.sourceLat, sourceLon: snap.sourceLon,
+      dest: snap.dest || '', destLat: snap.destLat, destLon: snap.destLon,
+      days: snap.days || 3, travelers: snap.travelers || 2,
       budget: snap.budget || 15000,
       budgetPerPerson: snap.budgetPerPerson || snap.budget || 15000,
-      transport: snap.transport||'car', style: snap.style||'Adventure',
+      transport: snap.transport || 'car', style: snap.style || 'Adventure',
       transitMode: snap.transitMode || snap.transport || 'car',
       transitCost: snap.transitCost || 0,
       transitCostPerPerson: snap.transitCostPerPerson || 0,
@@ -98,37 +98,47 @@ function loadStateFromLS() {
     }
     updateSidebar();
     return snap;
-  } catch(e) { return false; }
+  } catch (e) { return false; }
 }
 
 /* ── Utility ──────────────────────────────────────────────────────── */
 const fmtINR = n => '₹' + Math.round(n).toLocaleString('en-IN');
-const fmtHrs = m => { const h=Math.floor(m/60),r=m%60; return h?(r?`${h}h ${r}m`:`${h}h`):`${r}m`; };
-const fmtKm  = m => m >= 1000 ? (m/1000).toFixed(1)+' km' : Math.round(m)+' m';
-const sleep  = ms => new Promise(r => setTimeout(r, ms));
+const fmtHrs = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
+const fmtKm = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const CAT_ICONS = {
-  tourism: { attraction:'🏛️', museum:'🏛️', viewpoint:'🌄', theme_park:'🎡', zoo:'🦁',
-    artwork:'🎨', gallery:'🖼️', aquarium:'🐠', waterfall:'💧', default:'📍' },
-  amenity: { restaurant:'🍽️', cafe:'☕', fast_food:'🍔', bar:'🍺', pub:'🍻',
-    place_of_worship:'🕌', hospital:'🏥', parking:'🅿️', default:'🏢' },
-  leisure: { park:'🌳', garden:'🌸', nature_reserve:'🌿', sports_centre:'🏋️',
-    stadium:'🏟️', beach_resort:'🏖️', default:'🌿' },
-  natural: { peak:'🏔️', waterfall:'💧', hot_spring:'♨️', beach:'🏖️',
-    cave_entrance:'🕳️', glacier:'🧊', default:'🌲' },
-  historic: { castle:'🏰', fort:'🏯', monument:'🗿', ruins:'🏚️', temple:'⛩️',
-    church:'⛪', default:'🏛️' },
+  tourism: {
+    attraction: '🏛️', museum: '🏛️', viewpoint: '🌄', theme_park: '🎡', zoo: '🦁',
+    artwork: '🎨', gallery: '🖼️', aquarium: '🐠', waterfall: '💧', default: '📍'
+  },
+  amenity: {
+    restaurant: '🍽️', cafe: '☕', fast_food: '🍔', bar: '🍺', pub: '🍻',
+    place_of_worship: '🕌', hospital: '🏥', parking: '🅿️', default: '🏢'
+  },
+  leisure: {
+    park: '🌳', garden: '🌸', nature_reserve: '🌿', sports_centre: '🏋️',
+    stadium: '🏟️', beach_resort: '🏖️', default: '🌿'
+  },
+  natural: {
+    peak: '🏔️', waterfall: '💧', hot_spring: '♨️', beach: '🏖️',
+    cave_entrance: '🕳️', glacier: '🧊', default: '🌲'
+  },
+  historic: {
+    castle: '🏰', fort: '🏯', monument: '🗿', ruins: '🏚️', temple: '⛩️',
+    church: '⛪', default: '🏛️'
+  },
 };
 function catIcon(tags) {
   for (const [k, v] of Object.entries(CAT_ICONS)) {
     if (tags[k] && v[tags[k]]) return v[tags[k]];
-    if (tags[k] && v.default)   return v.default;
+    if (tags[k] && v.default) return v.default;
   }
   return '📍';
 }
 function catName(tags) {
-  const order = ['tourism','historic','leisure','natural','amenity'];
-  for (const k of order) if (tags[k]) return (tags[k].replace(/_/g,' ')||k).replace(/\b\w/g,c=>c.toUpperCase());
+  const order = ['tourism', 'historic', 'leisure', 'natural', 'amenity'];
+  for (const k of order) if (tags[k]) return (tags[k].replace(/_/g, ' ') || k).replace(/\b\w/g, c => c.toUpperCase());
   return 'Point of Interest';
 }
 function osmPhoto(name, cat, tags = {}) {
@@ -181,34 +191,34 @@ out center tags 100;`;
 // Signals: wikidata link, wikipedia link, tourism tag weight, name length (shorter = more famous)
 function _prominenceScore(tags) {
   let score = 0;
-  if (tags.wikidata)                          score += 40;
-  if (tags.wikipedia)                         score += 35;
-  if (tags.wikimedia_commons)                 score += 10;
-  if (tags.tourism === 'attraction')          score += 30;
-  if (tags.tourism === 'museum')              score += 28;
-  if (tags.tourism === 'theme_park')          score += 25;
-  if (tags.tourism === 'zoo')                 score += 22;
-  if (tags.tourism === 'viewpoint')           score += 18;
-  if (tags.tourism === 'gallery')             score += 15;
+  if (tags.wikidata) score += 40;
+  if (tags.wikipedia) score += 35;
+  if (tags.wikimedia_commons) score += 10;
+  if (tags.tourism === 'attraction') score += 30;
+  if (tags.tourism === 'museum') score += 28;
+  if (tags.tourism === 'theme_park') score += 25;
+  if (tags.tourism === 'zoo') score += 22;
+  if (tags.tourism === 'viewpoint') score += 18;
+  if (tags.tourism === 'gallery') score += 15;
   if (tags.historic === 'castle' ||
-      tags.historic === 'fort' ||
-      tags.historic === 'palace')             score += 30;
+    tags.historic === 'fort' ||
+    tags.historic === 'palace') score += 30;
   if (tags.historic === 'monument' ||
-      tags.historic === 'ruins')              score += 20;
+    tags.historic === 'ruins') score += 20;
   if (tags.historic === 'temple' ||
-      tags.historic === 'shrine')             score += 18;
-  if (tags.natural === 'peak')                score += 25;
-  if (tags.natural === 'waterfall')           score += 22;
-  if (tags.natural === 'beach')               score += 20;
-  if (tags.leisure === 'nature_reserve')      score += 18;
-  if (tags.leisure === 'park')                score += 10;
+    tags.historic === 'shrine') score += 18;
+  if (tags.natural === 'peak') score += 25;
+  if (tags.natural === 'waterfall') score += 22;
+  if (tags.natural === 'beach') score += 20;
+  if (tags.leisure === 'nature_reserve') score += 18;
+  if (tags.leisure === 'park') score += 10;
   // Shorter name = more famous (single well-known names)
   const nameLen = (tags.name || '').length;
-  if (nameLen > 0 && nameLen <= 10)           score += 8;
-  else if (nameLen <= 20)                     score += 4;
+  if (nameLen > 0 && nameLen <= 10) score += 8;
+  else if (nameLen <= 20) score += 4;
   if (tags.description || tags['description:en']) score += 5;
-  if (tags.website)                           score += 3;
-  if (tags.opening_hours)                     score += 2;
+  if (tags.website) score += 3;
+  if (tags.opening_hours) score += 2;
   return score;
 }
 
@@ -218,7 +228,7 @@ function isMinorReligiousPlace(tags, name) {
   const historic = (tags?.historic || '').toLowerCase();
   const religion = (tags?.religion || '').toLowerCase();
 
-  const isReligious = 
+  const isReligious =
     amenity === 'place_of_worship' ||
     ['temple', 'church', 'mosque', 'shrine', 'synagogue'].includes(historic) ||
     ['muslim', 'christian', 'hindu', 'jain', 'sikh', 'jewish', 'buddhist'].includes(religion) ||
@@ -302,40 +312,40 @@ async function fetchAttractions(lat, lon) {
 
   return elements
     .map(e => {
-      const lt = e.lat  || e.center?.lat;
-      const ln = e.lon  || e.center?.lon;
+      const lt = e.lat || e.center?.lat;
+      const ln = e.lon || e.center?.lon;
       if (!lt || !ln) return null;
       const dist = haversineKm(lat, lon, lt, ln);
       // Apply road-distance factor: actual road distance is ~1.35x the straight-line
       const roadDist = Math.round(dist * 1.35 * 10) / 10;
       if (dist > 80) return null;
-      const nm   = e.tags.name;
+      const nm = e.tags.name;
       const icon = catIcon(e.tags);
-      const cat  = catName(e.tags);
+      const cat = catName(e.tags);
       const prominence = _prominenceScore(e.tags);
       return {
-        id:   'osm_' + e.id,
+        id: 'osm_' + e.id,
         name: nm,
         cat, icon,
         lat: lt, lon: ln,
         dist: roadDist,
         prominence,
-        dur:  guessVisitDuration(e.tags),
-        fee:  0,
+        dur: guessVisitDuration(e.tags),
+        fee: 0,
         rating: (3.8 + Math.random() * 1.2).toFixed(1),
         difficulty: roadDist > 20 ? 'Moderate' : 'Easy',
         family: true,
         popular: prominence >= 35,
-        hidden:  prominence < 15 && Math.random() > 0.6,
+        hidden: prominence < 15 && Math.random() > 0.6,
         tags: deriveTags(e.tags),
-        img:  osmPhoto(nm, cat, e.tags),
+        img: osmPhoto(nm, cat, e.tags),
         desc: e.tags.description || e.tags['description:en'] || `${nm} is a ${cat.toLowerCase()} located near ${State.dest}.`,
         tips: ['Check local timings before visiting', 'Carry water and snacks', 'Best visited in the morning'],
         nearbyFood: ['Local restaurant nearby', 'Street food available'],
-        review: [{ author: 'Traveller', stars: Math.round(3.5 + Math.random()*1.5), text: 'Wonderful place, highly recommended!' }],
+        review: [{ author: 'Traveller', stars: Math.round(3.5 + Math.random() * 1.5), text: 'Wonderful place, highly recommended!' }],
         website: e.tags.website || null,
         opening: e.tags.opening_hours || 'Check locally',
-        phone:   e.tags.phone || null,
+        phone: e.tags.phone || null,
       };
     })
     .filter(Boolean)
@@ -344,32 +354,32 @@ async function fetchAttractions(lat, lon) {
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
-  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function guessVisitDuration(tags) {
-  if (tags.tourism === 'museum')           return 120;
-  if (tags.tourism === 'theme_park')       return 240;
-  if (tags.tourism === 'zoo')              return 180;
-  if (tags.tourism === 'viewpoint')        return 45;
-  if (tags.natural === 'waterfall')        return 90;
-  if (tags.natural === 'peak')             return 300;
-  if (tags.historic === 'castle')          return 90;
-  if (tags.historic === 'fort')            return 90;
-  if (tags.leisure === 'park')             return 60;
-  if (tags.leisure === 'nature_reserve')   return 120;
+  if (tags.tourism === 'museum') return 120;
+  if (tags.tourism === 'theme_park') return 240;
+  if (tags.tourism === 'zoo') return 180;
+  if (tags.tourism === 'viewpoint') return 45;
+  if (tags.natural === 'waterfall') return 90;
+  if (tags.natural === 'peak') return 300;
+  if (tags.historic === 'castle') return 90;
+  if (tags.historic === 'fort') return 90;
+  if (tags.leisure === 'park') return 60;
+  if (tags.leisure === 'nature_reserve') return 120;
   return 60;
 }
 
 function deriveTags(tags) {
   const result = [];
   if (tags.tourism === 'viewpoint' || tags.natural === 'peak') result.push('Sunset', 'Nature');
-  if (tags.tourism === 'museum' || tags.historic)              result.push('Afternoon', 'Family');
-  if (tags.natural === 'waterfall' || tags.natural === 'beach')result.push('Morning', 'Nature');
-  if (tags.leisure === 'park' || tags.leisure === 'garden')    result.push('Morning', 'Family');
-  if (tags.amenity === 'place_of_worship')                     result.push('Morning', 'Spiritual');
+  if (tags.tourism === 'museum' || tags.historic) result.push('Afternoon', 'Family');
+  if (tags.natural === 'waterfall' || tags.natural === 'beach') result.push('Morning', 'Nature');
+  if (tags.leisure === 'park' || tags.leisure === 'garden') result.push('Morning', 'Family');
+  if (tags.amenity === 'place_of_worship') result.push('Morning', 'Spiritual');
   if (result.length === 0) result.push('Morning');
   return [...new Set(result)];
 }
@@ -381,7 +391,7 @@ async function fetchRoute(fromLat, fromLon, toLat, toLon) {
   const coords = `${fromLon},${fromLat};${toLon},${toLat}`;
   const url = `/planner/api/osrm?profile=${profile}&coords=${encodeURIComponent(coords)}`;
   try {
-    const res  = await fetch(url);
+    const res = await fetch(url);
     if (!res.ok) return null;
     const data = await res.json();
     if (data.code !== 'Ok') return null;
@@ -400,7 +410,7 @@ async function fetchWeather(city) {
 /* ── Autocomplete widget ──────────────────────────────────────────── */
 let acTimers = {};
 function initAutocomplete(inputId, resultId, onSelect) {
-  const inp  = document.getElementById(inputId);
+  const inp = document.getElementById(inputId);
   const list = document.getElementById(resultId);
   if (!inp || !list) return;
 
@@ -420,7 +430,7 @@ function initAutocomplete(inputId, resultId, onSelect) {
         <div class="ac-item" data-lat="${r.lat}" data-lon="${r.lon}" data-name="${r.display_name}">
           <span class="ac-pin">📍</span>
           <div>
-            <div class="ac-name">${r.display_name.split(',').slice(0,3).join(', ')}</div>
+            <div class="ac-name">${r.display_name.split(',').slice(0, 3).join(', ')}</div>
             <div class="ac-sub">${r.display_name.split(',').slice(3).join(', ').trim()}</div>
           </div>
         </div>
@@ -428,7 +438,7 @@ function initAutocomplete(inputId, resultId, onSelect) {
       list.querySelectorAll('.ac-item:not(.ac-loading)').forEach(item => {
         item.addEventListener('click', () => {
           const name = item.querySelector('.ac-name').textContent;
-          inp.value  = name;
+          inp.value = name;
           list.classList.add('d-none');
           onSelect(name, parseFloat(item.dataset.lat), parseFloat(item.dataset.lon));
         });
@@ -464,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const isNewTripFromParams = Boolean(urlDest || urlStep);
   if (isNewTripFromParams) {
-    try { localStorage.removeItem(LS_KEY); } catch (_) {}
+    try { localStorage.removeItem(LS_KEY); } catch (_) { }
   }
   const saved = isNewTripFromParams ? null : loadStateFromLS();
   if (saved && saved.dest && !urlStayName) {
@@ -478,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (saved.budget) {
       const bel = document.getElementById('w_budget_range');
-      if (bel) { bel.value = State.budget; document.getElementById('w_budget_val').textContent='₹'+State.budget.toLocaleString('en-IN'); }
+      if (bel) { bel.value = State.budget; document.getElementById('w_budget_val').textContent = '₹' + State.budget.toLocaleString('en-IN'); }
     }
     updatePreviewCard();
     updateSidebar();
@@ -623,11 +633,11 @@ document.addEventListener('DOMContentLoaded', () => {
 /* ── Date helpers ────────────────────────────────────────────────── */
 function initDateDefaults() {
   const today = new Date();
-  const d1 = new Date(today); d1.setDate(d1.getDate()+7);
-  const d2 = new Date(d1);    d2.setDate(d2.getDate()+2);
-  const fmt = d => d.toISOString().slice(0,10);
-  const td  = document.getElementById('w_travel_date');
-  const rd  = document.getElementById('w_return_date');
+  const d1 = new Date(today); d1.setDate(d1.getDate() + 7);
+  const d2 = new Date(d1); d2.setDate(d2.getDate() + 2);
+  const fmt = d => d.toISOString().slice(0, 10);
+  const td = document.getElementById('w_travel_date');
+  const rd = document.getElementById('w_return_date');
   if (td) { td.value = fmt(d1); td.min = fmt(today); td.addEventListener('change', calcDays); }
   if (rd) { rd.value = fmt(d2); rd.min = fmt(today); rd.addEventListener('change', calcDays); }
   calcDays();
@@ -636,7 +646,7 @@ function calcDays() {
   const t = document.getElementById('w_travel_date')?.value;
   const r = document.getElementById('w_return_date')?.value;
   if (!t || !r) return;
-  State.days = Math.max(1, Math.round((new Date(r)-new Date(t))/(864e5)));
+  State.days = Math.max(1, Math.round((new Date(r) - new Date(t)) / (864e5)));
   const el = document.getElementById('w_days');
   if (el) el.value = State.days;
   updatePreviewCard();
@@ -644,7 +654,7 @@ function calcDays() {
 function adjustCounter(id, delta) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.value = Math.max(+el.min||1, Math.min(+el.max||99, (+el.value||1)+delta));
+  el.value = Math.max(+el.min || 1, Math.min(+el.max || 99, (+el.value || 1) + delta));
   el.dispatchEvent(new Event('input'));
 }
 
@@ -652,7 +662,7 @@ function adjustCounter(id, delta) {
 function initTransportStyle() {
   document.querySelectorAll('.transport-tile').forEach(tile => {
     tile.addEventListener('click', () => {
-      document.querySelectorAll('.transport-tile').forEach(t=>t.classList.remove('selected'));
+      document.querySelectorAll('.transport-tile').forEach(t => t.classList.remove('selected'));
       tile.classList.add('selected');
       State.transport = tile.querySelector('input').value;
       updatePreviewCard();
@@ -661,7 +671,7 @@ function initTransportStyle() {
   });
   document.querySelectorAll('.style-tile').forEach(tile => {
     tile.addEventListener('click', () => {
-      document.querySelectorAll('.style-tile').forEach(t=>t.classList.remove('selected'));
+      document.querySelectorAll('.style-tile').forEach(t => t.classList.remove('selected'));
       tile.classList.add('selected');
       State.style = tile.querySelector('input').value;
       updatePreviewCard();
@@ -674,13 +684,13 @@ function updatePreviewCard() {
   const trav = Math.max(1, State.travelers || 1);
   const nights = Math.max(1, (State.days || 1) - 1);
 
-  setText('pc_dest',      State.dest      || '—');
-  setText('pc_from',      'From: ' + (State.source || '—'));
-  setText('pc_days',      State.days + ' Day' + (State.days>1?'s':''));
-  setText('pc_travelers', State.travelers + ' Traveler' + (State.travelers>1?'s':''));
-  setText('pc_budget',    fmtINR(State.budget || 15000) + ' / person');
+  setText('pc_dest', State.dest || '—');
+  setText('pc_from', 'From: ' + (State.source || '—'));
+  setText('pc_days', State.days + ' Day' + (State.days > 1 ? 's' : ''));
+  setText('pc_travelers', State.travelers + ' Traveler' + (State.travelers > 1 ? 's' : ''));
+  setText('pc_budget', fmtINR(State.budget || 15000) + ' / person');
   setText('pc_transport', State.transitDetails?.mode_title || (State.transport.charAt(0).toUpperCase() + State.transport.slice(1)));
-  setText('pc_style',     State.style);
+  setText('pc_style', State.style);
   if (State.dest) setText('dest-name-title', State.dest.split(',')[0]);
 
   // 1. Base Camp Stay Cost (Per Person Share)
@@ -756,7 +766,7 @@ async function tryFetchRouteDistance() {
     if (el) el.textContent = 'Calculating…';
     const r = await fetchRoute(State.sourceLat, State.sourceLon, State.destLat, State.destLon);
     State.routeData = r;
-    if (el && r) el.textContent = fmtKm(r.distM) + ' · ~' + fmtHrs(Math.round(r.durS/60));
+    if (el && r) el.textContent = fmtKm(r.distM) + ' · ~' + fmtHrs(Math.round(r.durS / 60));
     else if (el) el.textContent = 'Route unavailable';
   }, 500);
 }
@@ -787,7 +797,7 @@ function showWeatherResult(w) {
 }
 
 /* ── Step Navigation ─────────────────────────────────────────────── */
-const STEP_LABELS = ['','Base Camp Stay','Door-to-Door Transit','Select Sights','Daily Schedule','Trip Overview'];
+const STEP_LABELS = ['', 'Base Camp Stay', 'Door-to-Door Transit', 'Select Sights', 'Daily Schedule', 'Trip Overview'];
 
 const STEP_MAP = {
   1: 1, // wstep-1 Base Camp Stays
@@ -936,7 +946,7 @@ function resolveDestinationCoords(name) {
 
   // 4. Try window.INDIAN_DESTINATIONS
   if (window.INDIAN_DESTINATIONS && Array.isArray(window.INDIAN_DESTINATIONS)) {
-    const found = window.INDIAN_DESTINATIONS.find(d => 
+    const found = window.INDIAN_DESTINATIONS.find(d =>
       (d.cleanName && d.cleanName.toLowerCase() === q) ||
       (d.name && d.name.toLowerCase() === q) ||
       (d.cleanName && d.cleanName.toLowerCase().includes(q)) ||
@@ -1245,7 +1255,7 @@ function updateProgressBar(n) {
 
 /* ── STEP 2 — Load real attractions from Verified 10,025 Database + Overpass ── */
 async function loadStep2() {
-  const grid  = document.getElementById('attractionGrid');
+  const grid = document.getElementById('attractionGrid');
   const title = document.getElementById('dest-name-title');
   const dName = (State.dest || 'Coorg').split(',')[0].trim();
   if (title) title.textContent = dName;
@@ -1312,29 +1322,36 @@ async function loadStep2() {
     }
   }
 
-  // Fetch verified attractions (60-80 km radius) with 9.5s timeout AND Overpass in parallel
-  const vCtrl = new AbortController();
-  const vTimer = setTimeout(() => vCtrl.abort(), 9500);
-  const verifiedPromise = fetch(`/planner/api/attractions/search?destination=${encodeURIComponent(dName)}&lat=${State.destLat}&lon=${State.destLon}&radius_km=60`, { signal: vCtrl.signal })
-    .then(r => { clearTimeout(vTimer); return r.ok ? r.json() : []; })
-    .catch(() => { clearTimeout(vTimer); return []; });
+  // Fetch verified attractions (60-80 km radius) with 30s timeout AND Overpass in parallel
+  const fetchVerified = () => {
+    const vCtrl = new AbortController();
+    const vTimer = setTimeout(() => vCtrl.abort(), 30000);
+    return fetch(`/planner/api/attractions/search?destination=${encodeURIComponent(dName)}&lat=${State.destLat}&lon=${State.destLon}&radius_km=60`, { signal: vCtrl.signal })
+      .then(r => { clearTimeout(vTimer); return r.ok ? r.json() : []; })
+      .catch(() => { clearTimeout(vTimer); return []; });
+  };
+
+  const verifiedPromise = fetchVerified();
 
   const overpassPromise = fetchAttractions(State.destLat, State.destLon)
     .catch(() => []);
 
-  // Wait only for actual network responses (no artificial delay!)
-  const [vList, oList] = await Promise.all([
+  // Wait for actual network responses (30s for verified backend, 8s cap for browser Overpass)
+  let [vList, oList] = await Promise.all([
     verifiedPromise,
     Promise.race([
       overpassPromise,
-      new Promise(res => setTimeout(() => res([]), 3500))
+      new Promise(res => setTimeout(() => res([]), 8000))
     ])
   ]);
+  if ((!vList || !vList.length) && (!oList || !oList.length)) {
+    vList = await fetchVerified();
+  }
 
   // 5. Merge verified + overpass unique items
   let merged = [];
   const seen = new Set();
-  
+
   (vList || []).forEach(a => {
     if (isGenericPlaceholderName(a.name) || isMinorReligiousPlace(a.tags || {}, a.name)) return;
     const k = a.name.toLowerCase().trim();
@@ -1364,7 +1381,7 @@ async function loadStep2() {
 
   // Safely cleanup 3D runner and render full attractions cards
   if (scoutRunner && typeof scoutRunner.destroy === 'function') {
-    try { scoutRunner.destroy(); } catch (_) {}
+    try { scoutRunner.destroy(); } catch (_) { }
   }
 
   renderAttractionGrid(merged);
@@ -1378,7 +1395,7 @@ function renderAttractionGrid(attractions) {
   if (!attractions.length) {
     grid.innerHTML = `
       <div class="text-center py-4 text-muted" style="grid-column:1/-1">
-        <div class="mb-2">Could not load sights for ${State.dest || 'this destination'} within 10s.</div>
+        <div class="mb-2">Could not load sights for ${State.dest || 'this destination'} right now.</div>
         <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="State.loadedAttractionsDest=''; loadStep2();">
           <i class="bi bi-arrow-clockwise me-1"></i>Retry
         </button>
@@ -1395,13 +1412,13 @@ function renderAttractionGrid(attractions) {
 }
 
 function buildAttractionCard(a) {
-  const sel   = !!State.selectedAttractions.find(x=>x.id===a.id);
+  const sel = !!State.selectedAttractions.find(x => x.id === a.id);
   const faved = State.favAttractions.has(a.id);
   const badges = [
     a.popular ? `<span class="ac-badge badge-popular">⭐ Popular</span>` : '',
-    a.family  ? `<span class="ac-badge badge-family">👨‍👩‍👧 Family</span>` : '',
-    a.hidden  ? `<span class="ac-badge badge-hidden">💎 Hidden Gem</span>` : '',
-  ].filter(Boolean).slice(0,2).join('');
+    a.family ? `<span class="ac-badge badge-family">👨‍👩‍👧 Family</span>` : '',
+    a.hidden ? `<span class="ac-badge badge-hidden">💎 Hidden Gem</span>` : '',
+  ].filter(Boolean).slice(0, 2).join('');
 
   // Stay-First anchor distance calculation
   let distanceHtml = `<div class="ac-meta-item"><i class="bi bi-geo-alt me-1"></i>${a.dist} km away</div>`;
@@ -1416,13 +1433,13 @@ function buildAttractionCard(a) {
   const cardImg = (a.img && a.img.trim()) ? a.img : 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=600&q=80';
 
   return `
-  <div class="attraction-card ${sel?'selected':''}" data-id="${a.id}">
+  <div class="attraction-card ${sel ? 'selected' : ''}" data-id="${a.id}">
     <div class="ac-image" style="background-image:url('${cardImg}');background-color:#e5e7eb">
       <div class="ac-image-overlay"></div>
       <div class="ac-badges">${badges}</div>
-      <button class="ac-fav-btn ${faved?'faved':''}"><i class="bi bi-heart${faved?'-fill':''}"></i></button>
+      <button class="ac-fav-btn ${faved ? 'faved' : ''}"><i class="bi bi-heart${faved ? '-fill' : ''}"></i></button>
       <div class="ac-rating-overlay"><div class="ac-rating">★ ${a.rating}</div></div>
-      <div class="ac-select-indicator" style="display:${sel?'flex':'none'}">✓</div>
+      <div class="ac-select-indicator" style="display:${sel ? 'flex' : 'none'}">✓</div>
     </div>
     <div class="ac-body">
       <div class="ac-category">${a.icon} ${a.cat}</div>
@@ -1434,7 +1451,7 @@ function buildAttractionCard(a) {
         ${a.opening && a.opening !== 'Check locally' && a.opening !== 'null' ? `<div class="ac-meta-item"><i class="bi bi-door-open me-1"></i>${a.opening}</div>` : ''}
       </div>
       <div class="d-flex gap-2 mt-2">
-        <button class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1" onclick="window.focusAttractionOnMap('${a.lat}', '${a.lon}', '${(a.name||'').replace(/'/g, "\\'")}'); event.stopPropagation();" style="font-size:0.75rem; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; font-weight:600;" title="View on Map">
+        <button class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1" onclick="window.focusAttractionOnMap('${a.lat}', '${a.lon}', '${(a.name || '').replace(/'/g, "\\'")}'); event.stopPropagation();" style="font-size:0.75rem; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; font-weight:600;" title="View on Map">
           <i class="bi bi-map-fill"></i><span>Map</span>
         </button>
         <button class="btn btn-sm btn-outline-primary flex-grow-1" onclick="openDrawer('${a.id}'); event.stopPropagation();" style="font-size:0.75rem;"><i class="bi bi-info-circle"></i> Details</button>
@@ -1447,10 +1464,10 @@ function buildAttractionCard(a) {
 }
 
 function toggleSelection(id) {
-  const a = State.liveAttractions.find(x=>x.id===id);
+  const a = State.liveAttractions.find(x => x.id === id);
   if (!a) return;
-  const idx = State.selectedAttractions.findIndex(x=>x.id===id);
-  if (idx > -1) State.selectedAttractions.splice(idx,1); else State.selectedAttractions.push(a);
+  const idx = State.selectedAttractions.findIndex(x => x.id === id);
+  if (idx > -1) State.selectedAttractions.splice(idx, 1); else State.selectedAttractions.push(a);
   updateSidebar();
   updatePreviewCard();
   const card = document.querySelector(`.attraction-card[data-id="${id}"]`);
@@ -1461,7 +1478,7 @@ function toggleSelection(id) {
     if (ind) ind.style.display = added ? 'flex' : 'none';
     const favBtn = card.querySelector('.ac-fav-btn');
     if (favBtn) favBtn.style.display = added ? 'none' : '';
-    
+
     const selectBtn = card.querySelector('.select-btn-explore');
     if (selectBtn) {
       selectBtn.className = `btn btn-sm ${added ? 'btn-success' : 'btn-primary'} select-btn-explore`;
@@ -1470,11 +1487,11 @@ function toggleSelection(id) {
   }
 }
 function toggleFav(id, btn) {
-  if (State.favAttractions.has(id)) { State.favAttractions.delete(id); btn.classList.remove('faved'); btn.innerHTML='<i class="bi bi-heart"></i>'; }
-  else { State.favAttractions.add(id); btn.classList.add('faved'); btn.innerHTML='<i class="bi bi-heart-fill"></i>'; }
+  if (State.favAttractions.has(id)) { State.favAttractions.delete(id); btn.classList.remove('faved'); btn.innerHTML = '<i class="bi bi-heart"></i>'; }
+  else { State.favAttractions.add(id); btn.classList.add('faved'); btn.innerHTML = '<i class="bi bi-heart-fill"></i>'; }
 }
 function filterAttractions(tag, btnEl) {
-  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   if (btnEl && typeof btnEl !== 'string') btnEl.classList.add('active');
   const f = tag.toLowerCase();
   State._activeFilter = f;
@@ -1531,7 +1548,7 @@ function updateSidebar() {
     return s + (a.dist || 0);
   }, 0);
   const entryTotal = sel.reduce((s, a) => s + (a.fee || 0), 0);
-  const avail     = (State.days * 8 * 60) - totalMins;
+  const avail = (State.days * 8 * 60) - totalMins;
   setText('totalDuration', fmtHrs(totalMins));
   setText('totalDistance', `${hotelDistSum.toFixed(1)} km (from hotel)`);
   setText('estBudget', fmtINR(entryTotal));
@@ -1577,7 +1594,7 @@ function renderSelectedSightsList() {
 
     return `
       <div class="selected-sight-item d-flex align-items-center gap-2 p-2 mb-2 rounded-2 border bg-white shadow-sm" data-id="${a.id}">
-        <span class="badge bg-primary rounded-circle" style="width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:0.65rem; flex-shrink:0;">${i+1}</span>
+        <span class="badge bg-primary rounded-circle" style="width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:0.65rem; flex-shrink:0;">${i + 1}</span>
         <div style="width:48px; height:48px; border-radius:6px; overflow:hidden; flex-shrink:0; background:#e2e8f0;">
           <img src="${cardImg}" alt="${a.name}" style="width:100%; height:100%; object-fit:cover;" onerror="this.src='https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=300&q=80'"/>
         </div>
@@ -1614,51 +1631,51 @@ window.renderSelectedSightsList = renderSelectedSightsList;
 
 /* ── STEP 3 — Selected list ──────────────────────────────────────── */
 function renderSelectedList() {
-  const sel  = State.selectedAttractions;
+  const sel = State.selectedAttractions;
   const list = document.getElementById('selectedList');
   if (!list) return;
-  if (!sel.length) { list.innerHTML=`<div class="text-center py-4 text-muted"><div style="font-size:2.5rem">🗺️</div><p>No attractions selected.<br><a href="#" onclick="goToStep(2)">Go back to Step 2</a></p></div>`; return; }
-  list.innerHTML = sel.map((a,i)=>`
+  if (!sel.length) { list.innerHTML = `<div class="text-center py-4 text-muted"><div style="font-size:2.5rem">🗺️</div><p>No attractions selected.<br><a href="#" onclick="goToStep(2)">Go back to Step 2</a></p></div>`; return; }
+  list.innerHTML = sel.map((a, i) => `
     <div class="sl-item" draggable="true" data-id="${a.id}">
       <span class="sl-drag-handle"><i class="bi bi-grip-vertical"></i></span>
-      <span class="sl-num">${i+1}</span>
+      <span class="sl-num">${i + 1}</span>
       <div class="sl-info"><div class="sl-name">${a.icon} ${a.name}</div><div class="sl-meta">${a.cat} · ${a.dist} km · ${a.difficulty}</div></div>
       <span class="sl-duration">${fmtHrs(a.dur)}</span>
       <span class="sl-remove" onclick="removeFromSelection('${a.id}');renderSelectedList()"><i class="bi bi-trash3"></i></span>
     </div>`).join('');
-  const totalMins=sel.reduce((s,a)=>s+a.dur,0), totalDist=sel.reduce((s,a)=>s+a.dist,0), totalFees=sel.reduce((s,a)=>s+a.fee,0);
-  setText('ss_places',   sel.length);
+  const totalMins = sel.reduce((s, a) => s + a.dur, 0), totalDist = sel.reduce((s, a) => s + a.dist, 0), totalFees = sel.reduce((s, a) => s + a.fee, 0);
+  setText('ss_places', sel.length);
   setText('ss_duration', fmtHrs(totalMins));
-  setText('ss_distance', totalDist+' km');
-  setText('ss_fees',     fmtINR(totalFees));
-  setText('ss_days',     Math.max(1,Math.ceil(totalMins/480)));
+  setText('ss_distance', totalDist + ' km');
+  setText('ss_fees', fmtINR(totalFees));
+  setText('ss_days', Math.max(1, Math.ceil(totalMins / 480)));
   initDragSort(list);
 }
 function initDragSort(container) {
   let drag = null;
   container.querySelectorAll('.sl-item').forEach(item => {
-    item.addEventListener('dragstart', ()=>{ drag=item; setTimeout(()=>item.classList.add('dragging'),0); });
-    item.addEventListener('dragend',   ()=>{ drag=null; item.classList.remove('dragging'); });
-    item.addEventListener('dragover',  e=>{ e.preventDefault(); const mid=item.getBoundingClientRect().y+item.getBoundingClientRect().height/2; container.insertBefore(drag, e.clientY<mid?item:item.nextSibling); });
+    item.addEventListener('dragstart', () => { drag = item; setTimeout(() => item.classList.add('dragging'), 0); });
+    item.addEventListener('dragend', () => { drag = null; item.classList.remove('dragging'); });
+    item.addEventListener('dragover', e => { e.preventDefault(); const mid = item.getBoundingClientRect().y + item.getBoundingClientRect().height / 2; container.insertBefore(drag, e.clientY < mid ? item : item.nextSibling); });
   });
 }
 
 /* ── STEP 4 — Real OSRM route ────────────────────────────────────── */
 async function renderRoute() {
   const sel = State.selectedAttractions;
-  const rt  = document.getElementById('routeTimeline');
-  const js  = document.getElementById('journeyStats');
-  const cb  = document.getElementById('costBreakdown');
+  const rt = document.getElementById('routeTimeline');
+  const js = document.getElementById('journeyStats');
+  const cb = document.getElementById('costBreakdown');
   if (!rt) return;
 
-  const tIcons = { bike:'🏍️', car:'🚗', bus:'🚌', train:'🚂', flight:'✈️' };
-  const tIcon  = tIcons[State.transport] || '🚗';
+  const tIcons = { bike: '🏍️', car: '🚗', bus: '🚌', train: '🚂', flight: '✈️' };
+  const tIcon = tIcons[State.transport] || '🚗';
 
   // Build stops list
   const stops = [
-    { type:'hotel', icon:'🏨', name: State.source || 'Your Starting Point', lat:State.sourceLat, lon:State.sourceLon },
-    ...sel.map(a=>({ type:'attraction', icon:a.icon, name:a.name, lat:a.lat, lon:a.lon, dur:a.dur, fee:a.fee, cat:a.cat })),
-    { type:'hotel', icon:'🏨', name:'Return to Hotel / Home', lat:State.sourceLat, lon:State.sourceLon }
+    { type: 'hotel', icon: '🏨', name: State.source || 'Your Starting Point', lat: State.sourceLat, lon: State.sourceLon },
+    ...sel.map(a => ({ type: 'attraction', icon: a.icon, name: a.name, lat: a.lat, lon: a.lon, dur: a.dur, fee: a.fee, cat: a.cat })),
+    { type: 'hotel', icon: '🏨', name: 'Return to Hotel / Home', lat: State.sourceLat, lon: State.sourceLon }
   ];
 
   rt.innerHTML = `<div class="d-flex align-items-center gap-2 p-3"><span class="spinner-border spinner-border-sm"></span><span>Calculating real road distances via OSRM…</span></div>`;
@@ -1671,48 +1688,48 @@ async function renderRoute() {
       <div class="rs-pin ${s.type}">${s.icon}</div>
       <div class="rs-info">
         <div class="rs-name">${s.name}</div>
-        ${s.cat ? `<div class="rs-details"><span class="rs-detail-item">${s.cat}</span>${s.dur?`<span class="rs-detail-item">⏱ ${fmtHrs(s.dur)}</span>`:''}${s.fee?`<span class="rs-detail-item">🎟 ₹${s.fee}</span>`:''}</div>` : ''}
+        ${s.cat ? `<div class="rs-details"><span class="rs-detail-item">${s.cat}</span>${s.dur ? `<span class="rs-detail-item">⏱ ${fmtHrs(s.dur)}</span>` : ''}${s.fee ? `<span class="rs-detail-item">🎟 ₹${s.fee}</span>` : ''}</div>` : ''}
       </div>
     </div>`;
-    if (i < stops.length-1 && stops[i].lat && stops[i+1].lat) {
-      const r = await fetchRoute(stops[i].lat, stops[i].lon, stops[i+1].lat, stops[i+1].lon);
-      const dkm = r ? (r.distM/1000).toFixed(1) : '—';
-      const tmin = r ? Math.round(r.durS/60) : '—';
+    if (i < stops.length - 1 && stops[i].lat && stops[i + 1].lat) {
+      const r = await fetchRoute(stops[i].lat, stops[i].lon, stops[i + 1].lat, stops[i + 1].lon);
+      const dkm = r ? (r.distM / 1000).toFixed(1) : '—';
+      const tmin = r ? Math.round(r.durS / 60) : '—';
       if (r) { totalDistM += r.distM; totalDurS += r.durS; }
       html += `<div class="rs-travel-connector">
         <span class="mode-icon">${tIcon}</span>
-        <span class="travel-info">${dkm} km · ${typeof tmin==='number'?fmtHrs(tmin):tmin} · via road</span>
+        <span class="travel-info">${dkm} km · ${typeof tmin === 'number' ? fmtHrs(tmin) : tmin} · via road</span>
       </div>`;
     }
   }
   rt.innerHTML = html;
 
-  const sightMins = sel.reduce((s,a)=>s+a.dur,0);
-  const driveMin  = Math.round(totalDurS/60);
-  const distKm    = (totalDistM/1000).toFixed(1);
-  const fuelCost  = State.transport==='bike'?Math.round(totalDistM/1000/30*110): State.transport==='car'?Math.round(totalDistM/1000/12*100):0;
-  const tollCost  = ['car','bike'].includes(State.transport)?Math.round(totalDistM/1000/10*5):0;
-  const entryCost = sel.reduce((s,a)=>s+a.fee,0);
-  const foodEst   = State.travelers*State.days*600;
-  const hotelEst  = State.days*2000;
+  const sightMins = sel.reduce((s, a) => s + a.dur, 0);
+  const driveMin = Math.round(totalDurS / 60);
+  const distKm = (totalDistM / 1000).toFixed(1);
+  const fuelCost = State.transport === 'bike' ? Math.round(totalDistM / 1000 / 30 * 110) : State.transport === 'car' ? Math.round(totalDistM / 1000 / 12 * 100) : 0;
+  const tollCost = ['car', 'bike'].includes(State.transport) ? Math.round(totalDistM / 1000 / 10 * 5) : 0;
+  const entryCost = sel.reduce((s, a) => s + a.fee, 0);
+  const foodEst = State.travelers * State.days * 600;
+  const hotelEst = State.days * 2000;
 
   if (js) js.innerHTML = [
-    ['🛣️ Total Road Distance', distKm+' km'],
-    ['🚗 Driving Time',         fmtHrs(driveMin)],
-    ['📍 Sightseeing Time',     fmtHrs(sightMins)],
-    ['👁️ Stops',               sel.length+' attractions'],
-    ['🌙 Trip Duration',        State.days+' Days'],
-    ['🚗 Transport Mode',       State.transport.charAt(0).toUpperCase()+State.transport.slice(1)],
-  ].map(([l,v])=>`<div class="js-row"><span class="js-label">${l}</span><span class="js-value">${v}</span></div>`).join('');
+    ['🛣️ Total Road Distance', distKm + ' km'],
+    ['🚗 Driving Time', fmtHrs(driveMin)],
+    ['📍 Sightseeing Time', fmtHrs(sightMins)],
+    ['👁️ Stops', sel.length + ' attractions'],
+    ['🌙 Trip Duration', State.days + ' Days'],
+    ['🚗 Transport Mode', State.transport.charAt(0).toUpperCase() + State.transport.slice(1)],
+  ].map(([l, v]) => `<div class="js-row"><span class="js-label">${l}</span><span class="js-value">${v}</span></div>`).join('');
 
   if (cb) cb.innerHTML = [
-    ['⛽ Fuel',         fmtINR(fuelCost)],
-    ['🚧 Tolls',        fmtINR(tollCost)],
-    ['🎟️ Entry Fees',  fmtINR(entryCost)],
+    ['⛽ Fuel', fmtINR(fuelCost)],
+    ['🚧 Tolls', fmtINR(tollCost)],
+    ['🎟️ Entry Fees', fmtINR(entryCost)],
     ['🍽️ Food (est.)', fmtINR(foodEst)],
     ['🏨 Hotel (est.)', fmtINR(hotelEst)],
-  ].map(([l,v])=>`<div class="cb-row"><span class="cb-label">${l}</span><span class="cb-amount">${v}</span></div>`).join('') +
-  `<hr><div class="cb-row"><span class="cb-label fw-bold">💰 Total Estimate</span><span class="cb-amount fw-bold text-primary">${fmtINR(fuelCost+tollCost+entryCost+foodEst+hotelEst)}</span></div>`;
+  ].map(([l, v]) => `<div class="cb-row"><span class="cb-label">${l}</span><span class="cb-amount">${v}</span></div>`).join('') +
+    `<hr><div class="cb-row"><span class="cb-label fw-bold">💰 Total Estimate</span><span class="cb-amount fw-bold text-primary">${fmtINR(fuelCost + tollCost + entryCost + foodEst + hotelEst)}</span></div>`;
 
   // Save for later steps
   State.routeData = { distKm, driveMin, fuelCost, tollCost, entryCost, foodEst, hotelEst };
@@ -1721,10 +1738,10 @@ async function renderRoute() {
 /* ── Helpers — Distribute attractions across trip days ── */
 function getDayPlanArray() {
   const days = Math.max(1, State.days || 3);
-  const sel  = State.selectedAttractions || [];
+  const sel = State.selectedAttractions || [];
   const DAILY_MINUTES = 11 * 60;  // 660 min
   const BREAKFAST_MIN = 30;
-  const LUNCH_MIN     = 60;
+  const LUNCH_MIN = 60;
   const days_plan = [];
 
   let hasPlannerAssignments = false;
@@ -1759,11 +1776,11 @@ function getDayPlanArray() {
     let minutesUsed = BREAKFAST_MIN;
     sel.forEach((a) => {
       const travelMin = Math.round(a.dist / 35 * 60);
-      const visitMin  = a.dur;
-      const needed    = travelMin + visitMin;
+      const visitMin = a.dur;
+      const needed = travelMin + visitMin;
 
       const lunchNeeded = bucket.length > 0 && minutesUsed < (DAILY_MINUTES / 2) &&
-                          (minutesUsed + needed) > (DAILY_MINUTES / 2) ? LUNCH_MIN : 0;
+        (minutesUsed + needed) > (DAILY_MINUTES / 2) ? LUNCH_MIN : 0;
 
       if (days_plan.length < days - 1 && minutesUsed + needed + lunchNeeded > DAILY_MINUTES && bucket.length > 0) {
         days_plan.push(bucket);
@@ -1828,7 +1845,7 @@ async function syncAuthoritativeTimeline() {
 
 /* ── STEP 5 — Smart Timeline (Single Source of Truth) ──────────── */
 async function renderTimeline() {
-  const sel  = State.selectedAttractions || [];
+  const sel = State.selectedAttractions || [];
   const cont = document.getElementById('smartTimeline');
   if (!cont) return;
 
@@ -1845,7 +1862,6 @@ async function renderTimeline() {
       tabs += `<button type="button" class="day-btn ${State.activeTimelineDay === d ? 'active' : ''}" onclick="switchTimelineDay(${d}, this)">Day ${d}</button>`;
     }
     ds.innerHTML = tabs;
-    scrollActiveDayBtnIntoView();
   }
 
   const stage4DayCountBadge = document.getElementById('stage4DayCountBadge');
@@ -1961,17 +1977,6 @@ async function renderTimeline() {
         </div>
       </div>
     </div>`;
-}
-
-/* Mobile-only: keep the active day pill visible inside the horizontal
-   day scroller (phone widths). No-op on desktop — guarded by matchMedia,
-   so desktop rendering and behaviour are unchanged. */
-function scrollActiveDayBtnIntoView() {
-  if (!window.matchMedia || !window.matchMedia('(max-width: 991px)').matches) return;
-  const activeBtn = document.querySelector('#daySelector .day-btn.active');
-  if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-    activeBtn.scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
-  }
 }
 
 function switchTimelineDay(dayNum, btnEl) {
@@ -2199,7 +2204,7 @@ function buildSmartDayEvents(dayNum, attrs, totalDays) {
     }
 
     // ── Attraction visit ────────────────────────────────────────
-    const visitHrs = (a.dur / 60).toFixed(1).replace('.0','');
+    const visitHrs = (a.dur / 60).toFixed(1).replace('.0', '');
     events.push({
       time: fmtTime(minutesCursor),
       type: 'attraction',
@@ -2268,9 +2273,9 @@ function buildSmartDayEvents(dayNum, attrs, totalDays) {
 
 function buildEventCard(e) {
   const colorMap = {
-    hotel:      '#6929C4',
-    food:       '#009D9A',
-    travel:     '#0062FF',
+    hotel: '#6929C4',
+    food: '#009D9A',
+    travel: '#0062FF',
     attraction: '#198038',
   };
   const color = colorMap[e.type] || '#6929C4';
@@ -2288,9 +2293,9 @@ function buildEventCard(e) {
           ${removeBtn}
         </div>
         <div class="tl-event-sub">${e.subtitle}</div>
-        ${e.duration ? `<div class="tl-event-dur">⏱ ${e.duration >= 60 ? Math.floor(e.duration/60)+'h'+(e.duration%60?(' '+e.duration%60+'m'):'') : e.duration+'m'}</div>` : ''}
+        ${e.duration ? `<div class="tl-event-dur">⏱ ${e.duration >= 60 ? Math.floor(e.duration / 60) + 'h' + (e.duration % 60 ? (' ' + e.duration % 60 + 'm') : '') : e.duration + 'm'}</div>` : ''}
       </div>
-      <span class="tl-event-badge tl-badge-${e.priority || 'medium'}">${(e.priority||'medium').toUpperCase()}</span>
+      <span class="tl-event-badge tl-badge-${e.priority || 'medium'}">${(e.priority || 'medium').toUpperCase()}</span>
     </div>`;
 }
 
@@ -2300,8 +2305,8 @@ function renderDetailGrid() {
   const grid = document.getElementById('detailAttractionGrid');
   if (!grid) return;
   const sel = State.selectedAttractions;
-  if (!sel.length) { grid.innerHTML=`<div class="text-center py-5 text-muted" style="grid-column:1/-1"><p>No attractions selected. <a href="#" onclick="goToStep(2)">Go back to Destination Explorer</a></p></div>`; return; }
-  
+  if (!sel.length) { grid.innerHTML = `<div class="text-center py-5 text-muted" style="grid-column:1/-1"><p>No attractions selected. <a href="#" onclick="goToStep(2)">Go back to Destination Explorer</a></p></div>`; return; }
+
   grid.innerHTML = sel.map(a => `
     <div class="dg-card" data-id="${a.id}" style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--bg-card);">
       <div class="dg-image" style="background-image:url('${a.img}');background-color:#e5e7eb; height: 160px; background-size: cover; position: relative;">
@@ -2318,7 +2323,7 @@ function renderDetailGrid() {
 }
 
 function openDrawer(id) {
-  const a = State.selectedAttractions.find(x=>x.id===id) || State.liveAttractions.find(x=>x.id===id);
+  const a = State.selectedAttractions.find(x => x.id === id) || State.liveAttractions.find(x => x.id === id);
   if (!a) return;
   const isWikiReal = a.img && (a.img.includes('wikimedia.org') || a.img.includes('wikipedia.org'));
   document.getElementById('drawerContent').innerHTML = `
@@ -2352,14 +2357,14 @@ function openDrawer(id) {
         <div class="di-item"><div class="di-label">⭐ Rating</div><div class="di-value">${a.rating}/5.0</div></div>
         <div class="di-item"><div class="di-label">💪 Difficulty</div><div class="di-value">${a.difficulty}</div></div>
         <div class="di-item"><div class="di-label">🕐 Opening</div><div class="di-value">${a.opening && a.opening !== 'null' ? a.opening : 'Check locally'}</div></div>
-        ${a.website?`<div class="di-item"><div class="di-label">🌐 Website</div><div class="di-value"><a href="${a.website}" target="_blank" class="text-primary">Visit</a></div></div>`:''}
+        ${a.website ? `<div class="di-item"><div class="di-label">🌐 Website</div><div class="di-value"><a href="${a.website}" target="_blank" class="text-primary">Visit</a></div></div>` : ''}
       </div>
     </div>
-    <div class="drawer-section"><h5>💡 Travel Tips</h5>${(a.tips || ['Wear comfortable footwear and carry water.']).map(t=>`<div style="display:flex;gap:8px;margin-bottom:6px;font-size:.85rem"><span>✅</span><span>${t}</span></div>`).join('')}</div>
-    <div class="drawer-section"><h5>📦 Packing Suggestions</h5><div style="display:flex;flex-wrap:wrap;gap:6px">${['Comfortable shoes','Water bottle','Sunscreen','Camera','Raincoat','Snacks'].map(p=>`<span class="dg-tag">${p}</span>`).join('')}</div></div>
+    <div class="drawer-section"><h5>💡 Travel Tips</h5>${(a.tips || ['Wear comfortable footwear and carry water.']).map(t => `<div style="display:flex;gap:8px;margin-bottom:6px;font-size:.85rem"><span>✅</span><span>${t}</span></div>`).join('')}</div>
+    <div class="drawer-section"><h5>📦 Packing Suggestions</h5><div style="display:flex;flex-wrap:wrap;gap:6px">${['Comfortable shoes', 'Water bottle', 'Sunscreen', 'Camera', 'Raincoat', 'Snacks'].map(p => `<span class="dg-tag">${p}</span>`).join('')}</div></div>
     <div class="drawer-section">
       <h5>⭐ Verified Reviews & Experiences</h5>
-      ${(a.review || [{author:'Google Local Guide', stars:5, text:'Authentic experience, breathtaking views and serene nature.'}]).map(r=>`
+      ${(a.review || [{ author: 'Google Local Guide', stars: 5, text: 'Authentic experience, breathtaking views and serene nature.' }]).map(r => `
         <div class="review-card" style="margin-bottom:10px; padding:10px 12px; background:#f8fafc; border-radius:8px; border-left:3px solid #f59e0b;">
           <div class="review-author" style="font-weight:700; font-size:0.85rem; color:#1e293b; display:flex; justify-content:space-between;">
             <span>${r.author || 'Visitor'}</span>
@@ -2378,7 +2383,7 @@ window.closeDrawer = closeDrawer;
 
 function getDayRoutePoints(d) {
   const points = [];
-  
+
   // Anchor daily tour start at Base Camp Stay or destination center
   const anchorLat = State.selectedStay?.lat || State.destLat || State.sourceLat;
   const anchorLon = State.selectedStay?.lon || State.destLon || State.sourceLon;
@@ -2386,7 +2391,7 @@ function getDayRoutePoints(d) {
   if (anchorLat && anchorLon) {
     points.push({ lat: anchorLat, lon: anchorLon, label: State.selectedStay?.name || 'Base Camp' });
   }
-  
+
   let hasAssigned = false;
   if (State.dayPlanner && State.dayPlanner[d]) {
     const dayObj = State.dayPlanner[d];
@@ -2402,7 +2407,7 @@ function getDayRoutePoints(d) {
       });
     });
   }
-  
+
   if (!hasAssigned) {
     const dayAttrs = State.selectedAttractions.filter((_, idx) => idx % Math.max(1, State.days) === (d - 1));
     dayAttrs.forEach(a => {
@@ -2414,7 +2419,7 @@ function getDayRoutePoints(d) {
   if (anchorLat && anchorLon && points.length > 1) {
     points.push({ lat: anchorLat, lon: anchorLon, label: State.selectedStay?.name || 'Base Camp Return' });
   }
-  
+
   return points;
 }
 
@@ -2719,7 +2724,7 @@ function renderMap() {
   const center = (State.selectedStay && State.selectedStay.lat)
     ? [State.selectedStay.lon, State.selectedStay.lat]
     : sel.length ? [sel[0].lon, sel[0].lat]
-    : (State.destLon ? [State.destLon, State.destLat] : [75.7382, 12.4244]);
+      : (State.destLon ? [State.destLon, State.destLat] : [75.7382, 12.4244]);
 
   if (!State.mapInstance) {
     const map = new maplibregl.Map({
@@ -2741,7 +2746,7 @@ function renderMap() {
     if (center && (!sel || sel.length === 0)) {
       try {
         State.mapInstance.flyTo({ center, zoom: 11, speed: 1.4 });
-      } catch (_) {}
+      } catch (_) { }
     }
     if (State.mapInstance.loaded()) {
       updateMapMarkersAndRoutes(State.mapInstance);
@@ -2765,7 +2770,7 @@ function mapFlyToRoute() {
   }
 }
 
-window.focusAttractionOnMap = function(lat, lon, name) {
+window.focusAttractionOnMap = function (lat, lon, name) {
   const parsedLat = parseFloat(lat);
   const parsedLon = parseFloat(lon);
   if (isNaN(parsedLat) || isNaN(parsedLon)) {
@@ -2810,7 +2815,7 @@ window.focusAttractionOnMap = function(lat, lon, name) {
 
   if (typeof maplibregl !== 'undefined') {
     if (window._wizardQuickMap) {
-      try { window._wizardQuickMap.remove(); } catch (_) {}
+      try { window._wizardQuickMap.remove(); } catch (_) { }
       window._wizardQuickMap = null;
     }
     const qMap = new maplibregl.Map({
@@ -2850,7 +2855,7 @@ function mapShowNearby() {
 /* ── STEP 6 — State-Aware Day Planner ────────────────────────────── */
 function renderDayPlanner() {
   const sel = State.selectedAttractions;
-  
+
   // Initialize state structures if not already present
   if (!State.dayPlanner) {
     State.dayPlanner = {};
@@ -2867,7 +2872,7 @@ function renderDayPlanner() {
   // Render Day Selector Tabs
   const ds = document.getElementById('daySelector');
   if (ds) {
-    ds.innerHTML = Array.from({length: State.days}, (_, i) => {
+    ds.innerHTML = Array.from({ length: State.days }, (_, i) => {
       const dNum = i + 1;
       const activeClass = dNum === State.currentPlannerDay ? 'active' : '';
       return `<button class="day-btn ${activeClass}" onclick="switchPlanDay(${dNum}, this)">Day ${dNum}</button>`;
@@ -2962,7 +2967,7 @@ function dropActivity(e, zone) {
     const { id, type, sourceZone, sourceIndex } = data;
 
     let actObject = null;
-    
+
     // Find attraction details or create a dummy object for custom items
     if (id.startsWith('osm_')) {
       const attraction = State.selectedAttractions.find(a => a.id === id);
@@ -2999,7 +3004,7 @@ function dropActivity(e, zone) {
 
     // Sync attraction array order
     syncAttractionsOrderFromPlanner();
-    
+
     // Save state to localStorage
     saveStateToLS();
 
@@ -3030,7 +3035,7 @@ function switchPlanDay(day, btn) {
 function syncAttractionsOrderFromPlanner() {
   if (!State.dayPlanner) return;
   const ordered = [];
-  
+
   // Go through day planner chronologically
   for (let d = 1; d <= State.days; d++) {
     const dayObj = State.dayPlanner[d];
@@ -3061,7 +3066,7 @@ function addCustomActivityPool() {
   const nameInput = document.getElementById('customActName');
   const typeSelect = document.getElementById('customActType');
   const durInput = document.getElementById('customActDur');
-  
+
   const name = nameInput.value.trim();
   const durVal = durInput.value.trim() || '1h';
   if (!name) {
@@ -3071,9 +3076,9 @@ function addCustomActivityPool() {
   const type = typeSelect.value;
   const icons = { leisure: '🎯', food: '🍽️', travel: '🚗' };
   const icon = icons[type] || '✨';
-  
+
   const id = 'custom_' + Date.now();
-  
+
   if (!State.customPoolActivities) {
     State.customPoolActivities = [];
   }
@@ -3084,7 +3089,7 @@ function addCustomActivityPool() {
     dur: durVal,
     type
   });
-  
+
   nameInput.value = '';
   durInput.value = '';
   saveStateToLS();
@@ -3098,16 +3103,16 @@ function optimizeRouteTSP() {
     showToast('💡 Optimization requires at least 3 selected attractions.', 'info');
     return;
   }
-  
+
   const startLat = State.destLat || (sel.length ? sel[0].lat : 0);
   const startLon = State.destLon || (sel.length ? sel[0].lon : 0);
-  
+
   const unvisited = [...sel];
   const ordered = [];
-  
+
   let curLat = startLat;
   let curLon = startLon;
-  
+
   while (unvisited.length > 0) {
     let nearestIdx = 0;
     let minDist = Infinity;
@@ -3124,9 +3129,9 @@ function optimizeRouteTSP() {
     curLat = nextNode.lat;
     curLon = nextNode.lon;
   }
-  
+
   State.selectedAttractions = ordered;
-  
+
   // Re-fill Day Planner sequentially by optimized geographic order
   State.dayPlanner = {};
   const days = Math.max(1, State.days || 3);
@@ -3154,237 +3159,237 @@ function optimizeRouteTSP() {
   if (State.mapInstance && typeof updateMapMarkersAndRoutes === 'function') {
     updateMapMarkersAndRoutes(State.mapInstance);
   }
-  
+
   showToast('🚀 Route optimized using AI nearest-neighbor algorithm to minimize travel distance!', 'success');
 }
 
 /* ── STEP 9 — Analytics ──────────────────────────────────────────── */
 function renderAnalytics() {
-  const sel  = State.selectedAttractions;
+  const sel = State.selectedAttractions;
   const grid = document.getElementById('analyticsGrid');
   if (!grid) return;
-  const rd   = State.routeData || {};
-  const totalMins  = sel.reduce((s,a)=>s+a.dur,0);
+  const rd = State.routeData || {};
+  const totalMins = sel.reduce((s, a) => s + a.dur, 0);
 
   const trav = Math.max(1, State.travelers || 1);
   const transitCostPerPerson = State.transitCostPerPerson || Math.round((State.transitCost || rd.fuelCost || 1200) / trav);
-  
+
   // Accurate Base Camp Stay Cost (Per Person share)
   const nights = Math.max(1, (State.days || 1) - 1);
   const hotelCostTotal = State.selectedStay ? (State.selectedStay.price_per_night * nights) : (State.days * 2000);
   const hotelCostPerPerson = Math.round(hotelCostTotal / trav);
-  
-  const entryCostPerPerson = sel.reduce((s,a)=>s+(a.fee||0),0);
+
+  const entryCostPerPerson = sel.reduce((s, a) => s + (a.fee || 0), 0);
   const foodCostPerPerson = (State.days || 3) * 600;
   const shoppingCostPerPerson = 500;
   const perPersonSpend = transitCostPerPerson + hotelCostPerPerson + entryCostPerPerson + foodCostPerPerson + shoppingCostPerPerson;
   const totalGroupSpend = perPersonSpend * trav;
   const perPersonBudget = State.budgetPerPerson || State.budget || 15000;
 
-  const distKm     = rd.distKm || sel.reduce((s,a)=>s+a.dist,0);
-  const driveMin   = rd.driveMin || Math.round(+distKm/45*60);
+  const distKm = rd.distKm || sel.reduce((s, a) => s + a.dist, 0);
+  const driveMin = rd.driveMin || Math.round(+distKm / 45 * 60);
 
   grid.innerHTML = [
-    {grad:'ac-grad-blue',   icon:'🛣️', val:distKm+' km',                label:'Transit Distance',    sub:'OSRM / Road & Rail'},
-    {grad:'ac-grad-gold',   icon:'🏡', val:fmtINR(hotelCostPerPerson),   label:'Stay (1 Person Share)', sub:State.selectedStay?.name ? `${State.selectedStay.name.slice(0,14)}… (${nights}N)` : `${nights}N · ₹${fmtINR(hotelCostTotal)} room`},
-    {grad:'ac-grad-sunset', icon:'🚆', val:fmtINR(transitCostPerPerson), label:'Transit (1 Seat / Share)', sub:State.transitDetails?.mode_title || State.transport},
-    {grad:'ac-grad-green',  icon:'👁️', val:fmtHrs(totalMins),          label:'Sightseeing Time',    sub:'Total at attractions'},
-    {grad:'ac-grad-purple', icon:'🎟️', val:fmtINR(entryCostPerPerson),  label:'Entry Fees / Person',  sub:sel.length+' places selected'},
-    {grad:'ac-grad-blue',   icon:'💸', val:fmtINR(perPersonSpend),      label:'Per Traveler Spend',   sub:`Group: ₹${fmtINR(totalGroupSpend)} for ${trav}`},
-    {grad:'ac-grad-green',  icon:'💰', val:fmtINR(Math.max(0,perPersonBudget-perPersonSpend)), label:'Remaining / Person', sub:'From '+fmtINR(perPersonBudget)},
-    {grad:'ac-grad-gold',   icon:'📍', val:sel.length,                  label:'Attractions',         sub:'OSM real places'},
-  ].map(c=>`<div class="analytics-card ${c.grad}" data-icon="${c.icon}"><div class="ac-val">${c.val}</div><div class="ac-label">${c.label}</div><div class="ac-sub">${c.sub}</div></div>`).join('');
+    { grad: 'ac-grad-blue', icon: '🛣️', val: distKm + ' km', label: 'Transit Distance', sub: 'OSRM / Road & Rail' },
+    { grad: 'ac-grad-gold', icon: '🏡', val: fmtINR(hotelCostPerPerson), label: 'Stay (1 Person Share)', sub: State.selectedStay?.name ? `${State.selectedStay.name.slice(0, 14)}… (${nights}N)` : `${nights}N · ₹${fmtINR(hotelCostTotal)} room` },
+    { grad: 'ac-grad-sunset', icon: '🚆', val: fmtINR(transitCostPerPerson), label: 'Transit (1 Seat / Share)', sub: State.transitDetails?.mode_title || State.transport },
+    { grad: 'ac-grad-green', icon: '👁️', val: fmtHrs(totalMins), label: 'Sightseeing Time', sub: 'Total at attractions' },
+    { grad: 'ac-grad-purple', icon: '🎟️', val: fmtINR(entryCostPerPerson), label: 'Entry Fees / Person', sub: sel.length + ' places selected' },
+    { grad: 'ac-grad-blue', icon: '💸', val: fmtINR(perPersonSpend), label: 'Per Traveler Spend', sub: `Group: ₹${fmtINR(totalGroupSpend)} for ${trav}` },
+    { grad: 'ac-grad-green', icon: '💰', val: fmtINR(Math.max(0, perPersonBudget - perPersonSpend)), label: 'Remaining / Person', sub: 'From ' + fmtINR(perPersonBudget) },
+    { grad: 'ac-grad-gold', icon: '📍', val: sel.length, label: 'Attractions', sub: 'OSM real places' },
+  ].map(c => `<div class="analytics-card ${c.grad}" data-icon="${c.icon}"><div class="ac-val">${c.val}</div><div class="ac-label">${c.label}</div><div class="ac-sub">${c.sub}</div></div>`).join('');
 
-  setTimeout(()=>{
-    ['budgetChart','timeChart'].forEach(id=>{const el=document.getElementById(id);if(el&&State.charts[id])State.charts[id].destroy();});
-    const bc=document.getElementById('budgetChart');
-    if(bc) {
-      State.charts.budgetChart=new Chart(bc,{
-        type:'doughnut',
-        data:{
-          labels:[
+  setTimeout(() => {
+    ['budgetChart', 'timeChart'].forEach(id => { const el = document.getElementById(id); if (el && State.charts[id]) State.charts[id].destroy(); });
+    const bc = document.getElementById('budgetChart');
+    if (bc) {
+      State.charts.budgetChart = new Chart(bc, {
+        type: 'doughnut',
+        data: {
+          labels: [
             'Transit / Seat',
             'Stay Share (' + nights + 'N)',
             'Entry Fees',
             'Food & Dining',
             'Misc & Shopping'
           ],
-          datasets:[{
-            data:[transitCostPerPerson, hotelCostPerPerson, entryCostPerPerson, foodCostPerPerson, shoppingCostPerPerson],
-            backgroundColor:['#0062FF','#f59e0b','#10b981','#8b5cf6','#ec4899'],
-            borderWidth:0,
-            hoverOffset:8
+          datasets: [{
+            data: [transitCostPerPerson, hotelCostPerPerson, entryCostPerPerson, foodCostPerPerson, shoppingCostPerPerson],
+            backgroundColor: ['#0062FF', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899'],
+            borderWidth: 0,
+            hoverOffset: 8
           }]
         },
-        options:{
-          plugins:{
-            legend:{position:'bottom'}
+        options: {
+          plugins: {
+            legend: { position: 'bottom' }
           },
-          cutout:'65%'
+          cutout: '65%'
         }
       });
     }
-    const tc=document.getElementById('timeChart');
-    if(tc&&sel.length) {
-      State.charts.timeChart=new Chart(tc,{
-        type:'bar',
-        data:{
-          labels:sel.map(a=>a.name.split(' ')[0]),
-          datasets:[{
-            label:'Minutes',
-            data:sel.map(a=>a.dur),
-            backgroundColor:'#0062FFcc',
-            borderRadius:6,
-            borderWidth:0
+    const tc = document.getElementById('timeChart');
+    if (tc && sel.length) {
+      State.charts.timeChart = new Chart(tc, {
+        type: 'bar',
+        data: {
+          labels: sel.map(a => a.name.split(' ')[0]),
+          datasets: [{
+            label: 'Minutes',
+            data: sel.map(a => a.dur),
+            backgroundColor: '#0062FFcc',
+            borderRadius: 6,
+            borderWidth: 0
           }]
         },
-        options:{
-          plugins:{legend:{display:false}},
-          scales:{y:{beginAtZero:true},x:{grid:{display:false}}}
+        options: {
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
         }
       });
     }
-  },300);
+  }, 300);
 }
 
 /* ── STEP 10 / STAGE 5 — Luxury Travel Dossier & AI Final Overview ──── */
 async function renderOverview() {
-  const sel  = State.selectedAttractions || [];
+  const sel = State.selectedAttractions || [];
   const body = document.getElementById('overviewBody');
-  const rd   = State.routeData || {};
+  const rd = State.routeData || {};
   if (!body) return;
 
   try {
-  const tl = await syncAuthoritativeTimeline();
+    const tl = await syncAuthoritativeTimeline();
 
-  const destCity = (State.dest || 'Coorg').split(',')[0].trim();
-  const srcCity  = (State.source || 'Bengaluru').split(',')[0].trim();
-  const dLower   = destCity.toLowerCase();
+    const destCity = (State.dest || 'Coorg').split(',')[0].trim();
+    const srcCity = (State.source || 'Bengaluru').split(',')[0].trim();
+    const dLower = destCity.toLowerCase();
 
-  // Dynamic High-Resolution Destination Image
-  let heroImg = 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1600&q=85&auto=format&fit=crop';
-  if (dLower.includes('ooty')) heroImg = 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('munnar')) heroImg = 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('coorg') || dLower.includes('kodagu') || dLower.includes('madikeri')) heroImg = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('jaipur')) heroImg = 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('manali')) heroImg = 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('goa')) heroImg = 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('kodaikanal')) heroImg = 'https://images.unsplash.com/photo-1628157582853-a796fa650a6a?w=1600&q=85&auto=format&fit=crop';
-  else if (dLower.includes('hampi')) heroImg = 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?w=1600&q=85&auto=format&fit=crop';
+    // Dynamic High-Resolution Destination Image
+    let heroImg = 'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=1600&q=85&auto=format&fit=crop';
+    if (dLower.includes('ooty')) heroImg = 'https://images.unsplash.com/photo-1589182373726-e4f658ab50f0?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('munnar')) heroImg = 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('coorg') || dLower.includes('kodagu') || dLower.includes('madikeri')) heroImg = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('jaipur')) heroImg = 'https://images.unsplash.com/photo-1599661046289-e31897846e41?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('manali')) heroImg = 'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('goa')) heroImg = 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('kodaikanal')) heroImg = 'https://images.unsplash.com/photo-1628157582853-a796fa650a6a?w=1600&q=85&auto=format&fit=crop';
+    else if (dLower.includes('hampi')) heroImg = 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?w=1600&q=85&auto=format&fit=crop';
 
-  const days = Math.max(1, State.days || 3);
-  const nights = Math.max(1, days - 1);
-  const trav = Math.max(1, State.travelers || 1);
+    const days = Math.max(1, State.days || 3);
+    const nights = Math.max(1, days - 1);
+    const trav = Math.max(1, State.travelers || 1);
 
-  // Agent 4: Base Camp Stay Info (Per Person Share)
-  const baseStay = State.selectedStay || (State.availableStays && State.availableStays[0]) || {
-    name: `${destCity} Heritage Sanctuary Resort`,
-    address: `${destCity}, Karnataka, India`,
-    price_per_night: 2800,
-    safety_score: 9.6,
-    rating: 4.8
-  };
-  const stayName = baseStay.name;
-  const stayAddress = baseStay.address || `${destCity} Scenic Valley`;
-  const staySafety = baseStay.safety_score || 9.5;
-  const stayPrice = baseStay.price_per_night || 2800;
-  const stayCostTotal = stayPrice * nights;
-  const stayCost = stayCostTotal;
-  const stayCostPerPerson = Math.round(stayCostTotal / trav);
-  const stayImg = baseStay.image || baseStay.image_url || getStayImage(baseStay);
+    // Agent 4: Base Camp Stay Info (Per Person Share)
+    const baseStay = State.selectedStay || (State.availableStays && State.availableStays[0]) || {
+      name: `${destCity} Heritage Sanctuary Resort`,
+      address: `${destCity}, Karnataka, India`,
+      price_per_night: 2800,
+      safety_score: 9.6,
+      rating: 4.8
+    };
+    const stayName = baseStay.name;
+    const stayAddress = baseStay.address || `${destCity} Scenic Valley`;
+    const staySafety = baseStay.safety_score || 9.5;
+    const stayPrice = baseStay.price_per_night || 2800;
+    const stayCostTotal = stayPrice * nights;
+    const stayCost = stayCostTotal;
+    const stayCostPerPerson = Math.round(stayCostTotal / trav);
+    const stayImg = baseStay.image || baseStay.image_url || getStayImage(baseStay);
 
-  // Agent 1: Transit Info (Single Source of Truth from timeline_builder)
-  const transitMode = ((tl && tl.transit && tl.transit.mode) || State.transitMode || State.transport || 'Cab').toUpperCase();
-  const transitTitle = (tl && tl.transit && tl.transit.title) || State.transitDetails?.mode_title || `${transitMode} Connector`;
-  const transitDist = (tl && tl.transit && tl.transit.distance_km) || State.transitDetails?.distance_km || Math.round(rd.distKm || 269.8);
-  const transitDuration = (tl && tl.transit && tl.transit.duration_label) || State.transitDetails?.duration_hours || '4h 30m';
-  const transitCostPerPerson = (tl && tl.budget) ? tl.budget.transit_per_person : (State.transitCostPerPerson || Math.round((State.transitCost || 0) / trav));
-  const transitFareTotal = transitCostPerPerson * trav;
-  const transitFare = transitFareTotal;
+    // Agent 1: Transit Info (Single Source of Truth from timeline_builder)
+    const transitMode = ((tl && tl.transit && tl.transit.mode) || State.transitMode || State.transport || 'Cab').toUpperCase();
+    const transitTitle = (tl && tl.transit && tl.transit.title) || State.transitDetails?.mode_title || `${transitMode} Connector`;
+    const transitDist = (tl && tl.transit && tl.transit.distance_km) || State.transitDetails?.distance_km || Math.round(rd.distKm || 269.8);
+    const transitDuration = (tl && tl.transit && tl.transit.duration_label) || State.transitDetails?.duration_hours || '4h 30m';
+    const transitCostPerPerson = (tl && tl.budget) ? tl.budget.transit_per_person : (State.transitCostPerPerson || Math.round((State.transitCost || 0) / trav));
+    const transitFareTotal = transitCostPerPerson * trav;
+    const transitFare = transitFareTotal;
 
-  // Agent 3: Financials (Single Source of Truth)
-  const entryCostPerPerson = (tl && tl.budget) ? tl.budget.entry_per_person : sel.reduce((s, a) => s + (a.fee || 0), 0);
-  const entryCostTotal = entryCostPerPerson * trav;
-  const foodCostPerPerson = (tl && tl.budget) ? tl.budget.food_per_person : (days * 600);
-  const foodCostTotal = foodCostPerPerson * trav;
-  const miscCostPerPerson = (tl && tl.budget) ? tl.budget.misc_per_person : 500;
-  const miscCostTotal = miscCostPerPerson * trav;
-  
-  const perPersonSpend = (tl && tl.budget) ? tl.budget.per_person_total : (stayCostPerPerson + transitCostPerPerson + entryCostPerPerson + foodCostPerPerson + miscCostPerPerson);
-  const grandTotal = (tl && tl.budget) ? tl.budget.group_total : (perPersonSpend * trav);
-  const totalSpend = grandTotal;
-  const budgetTargetGroup = (tl && tl.budget) ? tl.budget.budget_target : (State.budget || 15000);
-  const isOverTarget = (tl && tl.budget) ? tl.budget.is_over_target : (grandTotal > budgetTargetGroup);
-  const budgetStatusLabel = (tl && tl.budget) ? tl.budget.budget_status_label : (isOverTarget ? 'Over Target' : 'Under Target');
-  const perPersonBudget = budgetTargetGroup;
-  const totalBudget = budgetTargetGroup;
+    // Agent 3: Financials (Single Source of Truth)
+    const entryCostPerPerson = (tl && tl.budget) ? tl.budget.entry_per_person : sel.reduce((s, a) => s + (a.fee || 0), 0);
+    const entryCostTotal = entryCostPerPerson * trav;
+    const foodCostPerPerson = (tl && tl.budget) ? tl.budget.food_per_person : (days * 600);
+    const foodCostTotal = foodCostPerPerson * trav;
+    const miscCostPerPerson = (tl && tl.budget) ? tl.budget.misc_per_person : 500;
+    const miscCostTotal = miscCostPerPerson * trav;
 
-  const pctStay = Math.round((stayCostPerPerson / Math.max(1, perPersonSpend)) * 100);
-  const pctTransit = Math.round((transitCostPerPerson / Math.max(1, perPersonSpend)) * 100);
-  const pctEntry = Math.round((entryCostPerPerson / Math.max(1, perPersonSpend)) * 100);
-  const pctFood = Math.round((foodCostPerPerson / Math.max(1, perPersonSpend)) * 100);
-  const pctMisc = Math.max(3, 100 - (pctStay + pctTransit + pctEntry + pctFood));
+    const perPersonSpend = (tl && tl.budget) ? tl.budget.per_person_total : (stayCostPerPerson + transitCostPerPerson + entryCostPerPerson + foodCostPerPerson + miscCostPerPerson);
+    const grandTotal = (tl && tl.budget) ? tl.budget.group_total : (perPersonSpend * trav);
+    const totalSpend = grandTotal;
+    const budgetTargetGroup = (tl && tl.budget) ? tl.budget.budget_target : (State.budget || 15000);
+    const isOverTarget = (tl && tl.budget) ? tl.budget.is_over_target : (grandTotal > budgetTargetGroup);
+    const budgetStatusLabel = (tl && tl.budget) ? tl.budget.budget_status_label : (isOverTarget ? 'Over Target' : 'Under Target');
+    const perPersonBudget = budgetTargetGroup;
+    const totalBudget = budgetTargetGroup;
 
-  const weather = State.weatherData?.current;
-  const temp = weather?.temperature || 24;
-  const desc = (weather?.description || 'Pleasant & clear');
+    const pctStay = Math.round((stayCostPerPerson / Math.max(1, perPersonSpend)) * 100);
+    const pctTransit = Math.round((transitCostPerPerson / Math.max(1, perPersonSpend)) * 100);
+    const pctEntry = Math.round((entryCostPerPerson / Math.max(1, perPersonSpend)) * 100);
+    const pctFood = Math.round((foodCostPerPerson / Math.max(1, perPersonSpend)) * 100);
+    const pctMisc = Math.max(3, 100 - (pctStay + pctTransit + pctEntry + pctFood));
 
-  const datesDisplay = (tl && tl.dates_label) ? tl.dates_label : (
-    (document.getElementById('w_travel_date')?.value && document.getElementById('w_return_date')?.value)
-      ? `${document.getElementById('w_travel_date').value} to ${document.getElementById('w_return_date').value}`
-      : 'Dates not set'
-  );
-  const tDate = (tl && tl.start_date) || document.getElementById('w_travel_date')?.value || 'Dates not set';
-  const rDate = (tl && tl.end_date) || document.getElementById('w_return_date')?.value || '';
+    const weather = State.weatherData?.current;
+    const temp = weather?.temperature || 24;
+    const desc = (weather?.description || 'Pleasant & clear');
 
-  const daysPlan = getDayPlanArray();
-  const dayLabels = [
-    'Arrival & Scenic First Impressions',
-    'Deep Landscape & Heritage Exploration',
-    'Cultural Sanctum & Hidden Trails',
-    'High Elevation Vistas & Nature Serenity',
-    'Departure & Leisure Farewell'
-  ];
-
-  // Smart Packing Items
-  const isRain = desc.toLowerCase().includes('rain') || ((weather?.humidity || 0) > 75);
-  const isCold = temp < 18;
-  const isHot = temp > 30;
-
-  const packingItems = [
-    { label: 'Govt Photo ID / Aadhaar Card', cat: 'essential' },
-    { label: 'Smartphone & Rapid Charger', cat: 'essential' },
-    { label: 'Power Bank (10,000mAh)', cat: 'essential' },
-    { label: 'Emergency Cash (₹2,000 in notes)', cat: 'essential' },
-    { label: 'Comfortable Trek/Walking Shoes', cat: 'essential' },
-    { label: 'Personal Prescription Medications', cat: 'essential' }
-  ];
-
-  if (isRain) {
-    packingItems.push(
-      { label: 'Rain Poncho / Compact Umbrella', cat: 'weather' },
-      { label: 'Waterproof Phone Pouch', cat: 'weather' },
-      { label: 'Insect / Leech Repellent', cat: 'weather' }
+    const datesDisplay = (tl && tl.dates_label) ? tl.dates_label : (
+      (document.getElementById('w_travel_date')?.value && document.getElementById('w_return_date')?.value)
+        ? `${document.getElementById('w_travel_date').value} to ${document.getElementById('w_return_date').value}`
+        : 'Dates not set'
     );
-  } else if (isCold) {
-    packingItems.push(
-      { label: 'Thermal Fleece / Woolen Pullover', cat: 'weather' },
-      { label: 'Warm Beanie & Muffler', cat: 'weather' }
-    );
-  } else if (isHot) {
-    packingItems.push(
-      { label: 'Sunscreen SPF 50+ & UV Sunglasses', cat: 'weather' },
-      { label: 'Electrolyte ORS Sachets', cat: 'weather' }
-    );
-  }
+    const tDate = (tl && tl.start_date) || document.getElementById('w_travel_date')?.value || 'Dates not set';
+    const rDate = (tl && tl.end_date) || document.getElementById('w_return_date')?.value || '';
 
-  if (State.style === 'Adventure') {
-    packingItems.push({ label: 'Trek Pole & LED Headlamp', cat: 'style' }, { label: 'Muscle Relief Spray', cat: 'style' });
-  } else if (State.style === 'Family') {
-    packingItems.push({ label: 'Motion Sickness Tablets', cat: 'style' }, { label: 'Kids Sanitizer & Healthy Snacks', cat: 'style' });
-  }
+    const daysPlan = getDayPlanArray();
+    const dayLabels = [
+      'Arrival & Scenic First Impressions',
+      'Deep Landscape & Heritage Exploration',
+      'Cultural Sanctum & Hidden Trails',
+      'High Elevation Vistas & Nature Serenity',
+      'Departure & Leisure Farewell'
+    ];
 
-  body.innerHTML = `
+    // Smart Packing Items
+    const isRain = desc.toLowerCase().includes('rain') || ((weather?.humidity || 0) > 75);
+    const isCold = temp < 18;
+    const isHot = temp > 30;
+
+    const packingItems = [
+      { label: 'Govt Photo ID / Aadhaar Card', cat: 'essential' },
+      { label: 'Smartphone & Rapid Charger', cat: 'essential' },
+      { label: 'Power Bank (10,000mAh)', cat: 'essential' },
+      { label: 'Emergency Cash (₹2,000 in notes)', cat: 'essential' },
+      { label: 'Comfortable Trek/Walking Shoes', cat: 'essential' },
+      { label: 'Personal Prescription Medications', cat: 'essential' }
+    ];
+
+    if (isRain) {
+      packingItems.push(
+        { label: 'Rain Poncho / Compact Umbrella', cat: 'weather' },
+        { label: 'Waterproof Phone Pouch', cat: 'weather' },
+        { label: 'Insect / Leech Repellent', cat: 'weather' }
+      );
+    } else if (isCold) {
+      packingItems.push(
+        { label: 'Thermal Fleece / Woolen Pullover', cat: 'weather' },
+        { label: 'Warm Beanie & Muffler', cat: 'weather' }
+      );
+    } else if (isHot) {
+      packingItems.push(
+        { label: 'Sunscreen SPF 50+ & UV Sunglasses', cat: 'weather' },
+        { label: 'Electrolyte ORS Sachets', cat: 'weather' }
+      );
+    }
+
+    if (State.style === 'Adventure') {
+      packingItems.push({ label: 'Trek Pole & LED Headlamp', cat: 'style' }, { label: 'Muscle Relief Spray', cat: 'style' });
+    } else if (State.style === 'Family') {
+      packingItems.push({ label: 'Motion Sickness Tablets', cat: 'style' }, { label: 'Kids Sanitizer & Healthy Snacks', cat: 'style' });
+    }
+
+    body.innerHTML = `
     <!-- ══════ 1. LUXURY 2-PART BOARDING PASS EXPEDITION TICKET ══════ -->
     <div class="dossier-boarding-pass shadow-2xl" id="dossierTicket">
       <!-- Left: Main Boarding Pass (72%) -->
@@ -3696,11 +3701,11 @@ async function renderOverview() {
               </div>
 
               ${daysPlan.map((dayAttrs, d) => {
-                const dayNum = d + 1;
-                const dayTitle = dayLabels[d] || `Day ${dayNum} Exploration`;
-                const dayDist = dayAttrs.reduce((sum, a) => sum + (a.dist || 0), 0);
+      const dayNum = d + 1;
+      const dayTitle = dayLabels[d] || `Day ${dayNum} Exploration`;
+      const dayDist = dayAttrs.reduce((sum, a) => sum + (a.dist || 0), 0);
 
-                return `
+      return `
                   <div class="daily-loop-card">
                     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom" style="border-color: #E2E8F0 !important;">
                       <div class="d-flex align-items-center gap-2">
@@ -3730,8 +3735,8 @@ async function renderOverview() {
                         <strong style="color: #0F172A;">Leisure &amp; Scenic Relaxation:</strong> Unwind at base camp, explore neighborhood plantation walks, and enjoy panoramic sunset vistas.
                       </div>
                     ` : dayAttrs.map((a, i) => {
-                      const cardImg = (a.img && a.img.trim()) ? a.img : 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=300&q=80';
-                      return `
+        const cardImg = (a.img && a.img.trim()) ? a.img : 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=300&q=80';
+        return `
                         ${i > 0 ? `
                           <div class="dossier-drive-connector">
                             <i class="bi bi-arrow-down-short"></i>
@@ -3755,7 +3760,7 @@ async function renderOverview() {
                           </div>
                         </div>
                       `;
-                    }).join('')}
+      }).join('')}
 
                     <!-- Evening Return / Dinner -->
                     <div class="slot-row-item">
@@ -3770,7 +3775,7 @@ async function renderOverview() {
                     </div>
                   </div>
                 `;
-              }).join('')}
+    }).join('')}
             </div>
 
             <!-- Tourist Attractions Pill Grid -->
@@ -3803,8 +3808,8 @@ async function renderOverview() {
               </div>
               <div class="row g-3">
                 ${(State.availableStays && State.availableStays.length > 0) ? State.availableStays.slice(0, 3).map(h => {
-                  const pppd = Math.round((h.price_per_night || 2200) / Math.max(1, State.travelers || 1));
-                  return `
+      const pppd = Math.round((h.price_per_night || 2200) / Math.max(1, State.travelers || 1));
+      return `
                     <div class="col-sm-6 col-lg-4">
                       <div class="p-3 rounded-4 h-100 d-flex flex-column justify-content-between" style="background: #F8FAFC; border: 1.5px solid #E2E8F0;">
                         <div>
@@ -3821,7 +3826,7 @@ async function renderOverview() {
                       </div>
                     </div>
                   `;
-                }).join('') : `
+    }).join('') : `
                   <div class="col-12 text-muted small">
                     Base Camp anchored at <strong>${stayName}</strong> with full verified amenities.
                   </div>
@@ -3946,17 +3951,17 @@ async function renderOverview() {
           </div>
 
           ${Array.from({ length: days }, (_, i) => {
-            const d = i + 1;
-            const tlDay = (State.authoritativeTimeline && Array.isArray(State.authoritativeTimeline.days)) ? State.authoritativeTimeline.days[i] : null;
-            if (tlDay && Array.isArray(tlDay.events) && tlDay.events.length) {
-              const _toMins = (t) => {
-                const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
-                return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 720;
-              };
-              const morningEvs = tlDay.events.filter(e => _toMins(e.start_time) < 720);
-              const afternoonEvs = tlDay.events.filter(e => _toMins(e.start_time) >= 720 && _toMins(e.start_time) < 1020);
-              const eveningEvs = tlDay.events.filter(e => _toMins(e.start_time) >= 1020);
-              const renderEvCard = (ev) => `
+      const d = i + 1;
+      const tlDay = (State.authoritativeTimeline && Array.isArray(State.authoritativeTimeline.days)) ? State.authoritativeTimeline.days[i] : null;
+      if (tlDay && Array.isArray(tlDay.events) && tlDay.events.length) {
+        const _toMins = (t) => {
+          const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+          return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 720;
+        };
+        const morningEvs = tlDay.events.filter(e => _toMins(e.start_time) < 720);
+        const afternoonEvs = tlDay.events.filter(e => _toMins(e.start_time) >= 720 && _toMins(e.start_time) < 1020);
+        const eveningEvs = tlDay.events.filter(e => _toMins(e.start_time) >= 1020);
+        const renderEvCard = (ev) => `
                 <div class="activity-card" style="background: #F8FAFC; border: 1px solid #E2E8F0; color: #0F172A;">
                   <span style="font-size:1.15rem">${ev.icon || '📍'}</span>
                   <div class="overflow-hidden flex-grow-1">
@@ -3967,7 +3972,7 @@ async function renderOverview() {
                     <div class="text-muted extra-small text-truncate">${ev.subtitle || ''}</div>
                   </div>
                 </div>`;
-              return `
+        return `
                 <div class="wo-day-schedule-view ${d === 1 ? '' : 'd-none'}" id="woDayView-${d}">
                   <div class="d-flex justify-content-between align-items-center px-3 py-2 mb-3 rounded-3" style="background: #F0FDFA; border: 1px solid #99F6E4;">
                     <span class="small fw-bold text-dark">📅 ${tlDay.date || ('Day ' + d)} · ${tlDay.sights ? tlDay.sights.length : 0} scheduled stop(s)</span>
@@ -4004,14 +4009,14 @@ async function renderOverview() {
                   </div>
                 </div>
               `;
-            }
+      }
 
-            const dayAttrs = daysPlan[i] || [];
-            const morningActs = dayAttrs.slice(0, 1);
-            const afternoonActs = dayAttrs.slice(1, 3);
-            const eveningActs = dayAttrs.slice(3);
+      const dayAttrs = daysPlan[i] || [];
+      const morningActs = dayAttrs.slice(0, 1);
+      const afternoonActs = dayAttrs.slice(1, 3);
+      const eveningActs = dayAttrs.slice(3);
 
-            return `
+      return `
               <div class="wo-day-schedule-view ${d === 1 ? '' : 'd-none'}" id="woDayView-${d}">
                 <div class="row g-3">
                   <!-- Morning -->
@@ -4088,7 +4093,7 @@ async function renderOverview() {
                 </div>
               </div>
             `;
-          }).join('')}
+    }).join('')}
         </div>
       </div>
 
@@ -4136,7 +4141,7 @@ async function renderOverview() {
               <!-- Day-by-Day or Ordered Sight Waypoints -->
               <h6 class="text-muted extra-small text-uppercase fw-bold mb-2">Scheduled Waypoints &amp; Distance from Base Camp</h6>
               ${(State.authoritativeTimeline && Array.isArray(State.authoritativeTimeline.days) && State.authoritativeTimeline.days.length)
-                ? State.authoritativeTimeline.days.map(td => `
+        ? State.authoritativeTimeline.days.map(td => `
                   <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center px-2 py-1 mb-1 rounded-2" style="background:#F1F5F9;">
                       <span class="extra-small fw-bold" style="color:#0F172A;">📅 Day ${td.day} · ${td.date || ''}</span>
@@ -4158,7 +4163,7 @@ async function renderOverview() {
                     </div>
                   </div>
                 `).join('')
-                : `<div class="d-flex flex-column gap-2">
+        : `<div class="d-flex flex-column gap-2">
                     ${sel.map((a, i) => `
                       <div class="p-2 rounded-3 d-flex justify-content-between align-items-center" style="background: #F8FAFC; border: 1px solid #E2E8F0;">
                         <div class="d-flex align-items-center gap-2 text-truncate">
@@ -4169,7 +4174,7 @@ async function renderOverview() {
                       </div>
                     `).join('')}
                   </div>`
-              }
+      }
             </div>
           </div>
 
@@ -4466,7 +4471,7 @@ async function renderOverview() {
 }
 
 // Global Tab Switcher Helpers for Overview
-window.switchOverviewPillar = function(tabKey) {
+window.switchOverviewPillar = function (tabKey) {
   document.querySelectorAll('#wizardOverviewTabs .pillar-tab-btn').forEach(btn => {
     btn.classList.remove('active');
   });
@@ -4479,7 +4484,7 @@ window.switchOverviewPillar = function(tabKey) {
   if (activePane) activePane.classList.add('show', 'active');
 };
 
-window.switchOverviewDay = function(dayNum) {
+window.switchOverviewDay = function (dayNum) {
   document.querySelectorAll('.wo-day-pill').forEach(btn => {
     btn.classList.remove('btn-turquoise');
     btn.classList.add('btn-outline-secondary');
@@ -4500,13 +4505,13 @@ window.switchOverviewDay = function(dayNum) {
 /* ── Download / Share / Clear / Save ────────────────────────────── */
 function downloadItinerary() {
   const sel = State.selectedAttractions;
-  const rd  = State.routeData || {};
-  const td  = document.getElementById('w_travel_date')?.value || 'TBD';
+  const rd = State.routeData || {};
+  const td = document.getElementById('w_travel_date')?.value || 'TBD';
   const ret = document.getElementById('w_return_date')?.value || 'TBD';
   const nights = Math.max(1, (State.days || 1) - 1);
   const stayCost = State.selectedStay ? (State.selectedStay.price_per_night * nights) : (State.days * 2000);
   const transitCost = State.transitCost || rd.fuelCost || 2500;
-  const entryCost = sel.reduce((s,a)=>s+(a.fee||0),0);
+  const entryCost = sel.reduce((s, a) => s + (a.fee || 0), 0);
   const foodCost = State.travelers * State.days * 600;
   const totalCost = stayCost + transitCost + entryCost + foodCost + State.travelers * 500;
 
@@ -4543,7 +4548,7 @@ function downloadItinerary() {
     ``,
     `ATTRACTIONS SCHEDULE (Door-to-door from Base Camp)`,
     `${'─'.repeat(55)}`,
-    ...sel.map((a,i)=>`${i+1}. ${a.name}\n   Category: ${a.cat} | Visit: ${fmtHrs(a.dur)} | Rating: ${a.rating}★\n   Location: ${a.lat ? a.lat.toFixed(4)+','+a.lon.toFixed(4) : 'Coordinates pending'}`),
+    ...sel.map((a, i) => `${i + 1}. ${a.name}\n   Category: ${a.cat} | Visit: ${fmtHrs(a.dur)} | Rating: ${a.rating}★\n   Location: ${a.lat ? a.lat.toFixed(4) + ',' + a.lon.toFixed(4) : 'Coordinates pending'}`),
     ``,
     `EMERGENCY CONTACTS`,
     `${'─'.repeat(55)}`,
@@ -4551,10 +4556,10 @@ function downloadItinerary() {
     ``,
     `Generated by AI Travel Planner · Powered by Real Live Transit & OpenStreetMap`
   ];
-  const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `itinerary_${(State.dest.split(',')[0]).replace(/\s+/g,'_')}_${td}.txt`;
+  a.download = `itinerary_${(State.dest.split(',')[0]).replace(/\s+/g, '_')}_${td}.txt`;
   a.click();
   showToast('✅ Detailed itinerary downloaded!', 'success');
 }
@@ -4619,9 +4624,9 @@ function shareToWhatsApp() {
 }
 
 function shareTrip() {
-  const text = `🗺️ I'm planning a trip to ${State.dest.split(',')[0]} from ${State.source.split(',')[0]}!\n📅 ${State.days} days · 👥 ${State.travelers} travelers · 🎯 ${State.style}\n🏡 Base Camp: ${State.selectedStay ? State.selectedStay.name : State.dest}\n🚆 Transit: ${State.transitDetails?.mode_title || State.transport}\n📍 Attractions: ${State.selectedAttractions.slice(0,3).map(a=>a.name).join(', ')}${State.selectedAttractions.length>3?'…':''}`;
-  if (navigator.share) navigator.share({title:`Trip to ${State.dest.split(',')[0]}`, text, url: window.location.href});
-  else navigator.clipboard?.writeText(text).then(()=>showToast('✅ Trip details copied to clipboard!','success'));
+  const text = `🗺️ I'm planning a trip to ${State.dest.split(',')[0]} from ${State.source.split(',')[0]}!\n📅 ${State.days} days · 👥 ${State.travelers} travelers · 🎯 ${State.style}\n🏡 Base Camp: ${State.selectedStay ? State.selectedStay.name : State.dest}\n🚆 Transit: ${State.transitDetails?.mode_title || State.transport}\n📍 Attractions: ${State.selectedAttractions.slice(0, 3).map(a => a.name).join(', ')}${State.selectedAttractions.length > 3 ? '…' : ''}`;
+  if (navigator.share) navigator.share({ title: `Trip to ${State.dest.split(',')[0]}`, text, url: window.location.href });
+  else navigator.clipboard?.writeText(text).then(() => showToast('✅ Trip details copied to clipboard!', 'success'));
 }
 function clearWizard() {
   if (!confirm('Start a fresh plan? Your current selections will be cleared.')) return;
@@ -4643,14 +4648,14 @@ function saveWizardToDashboard() {
     travel_style: State.style.toLowerCase(),
     transport: State.transport,
   };
-  Object.entries(fields).forEach(([k,v]) => {
+  Object.entries(fields).forEach(([k, v]) => {
     const inp = document.createElement('input');
     inp.type = 'hidden'; inp.name = k; inp.value = v;
     form.appendChild(inp);
   });
   document.body.appendChild(form);
   showToast('🚀 Redirecting to AI Planner with your wizard data…', 'success');
-  setTimeout(()=>form.submit(), 800);
+  setTimeout(() => form.submit(), 800);
 }
 /* ── Inter-City Transit Functions ────────────────────────────────── */
 /* ── Base Camp (Stay/Hotel) Functions ────────────────────────────── */
@@ -4678,7 +4683,7 @@ async function fetchDestinationStays(dest, _retryCount = 0) {
           { name: `${dName} Budget Homestays`, category: "Value", icon: "🛏️" }
         ]
       });
-    } catch (_) {}
+    } catch (_) { }
   }
 
   const controller = new AbortController();
@@ -4689,7 +4694,7 @@ async function fetchDestinationStays(dest, _retryCount = 0) {
     });
     clearTimeout(timeoutId);
     if (stayRunner && typeof stayRunner.destroy === 'function') {
-      try { stayRunner.destroy(); } catch (_) {}
+      try { stayRunner.destroy(); } catch (_) { }
     }
     if (res.ok) {
       const stays = await res.json();
@@ -4705,7 +4710,7 @@ async function fetchDestinationStays(dest, _retryCount = 0) {
   } catch (e) {
     clearTimeout(timeoutId);
     if (stayRunner && typeof stayRunner.destroy === 'function') {
-      try { stayRunner.destroy(); } catch (_) {}
+      try { stayRunner.destroy(); } catch (_) { }
     }
     if (_retryCount < 1) {
       return fetchDestinationStays(dest, _retryCount + 1);
@@ -4824,7 +4829,7 @@ function renderDestinationStays(stays) {
                 <div class="extra-small text-muted">₹${s.price_per_night.toLocaleString('en-IN')}/nt room · ₹${totalStayCost.toLocaleString('en-IN')} group</div>
               </div>
               <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                <button type="button" class="btn btn-sm py-1 px-2 rounded-pill d-inline-flex align-items-center gap-1" onclick="window.focusAttractionOnMap('${s.lat || s.latitude}', '${s.lon || s.longitude}', '${(s.name||'').replace(/'/g, "\\'")}'); event.stopPropagation();" title="View hotel on Map" style="font-size:0.75rem; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; font-weight:600;">
+                <button type="button" class="btn btn-sm py-1 px-2 rounded-pill d-inline-flex align-items-center gap-1" onclick="window.focusAttractionOnMap('${s.lat || s.latitude}', '${s.lon || s.longitude}', '${(s.name || '').replace(/'/g, "\\'")}'); event.stopPropagation();" title="View hotel on Map" style="font-size:0.75rem; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; font-weight:600;">
                   <i class="bi bi-map-fill"></i><span>Map</span>
                 </button>
                 <button type="button" class="btn btn-sm stay-select-btn text-nowrap ${isSelected ? 'btn-success text-white' : 'btn-outline-primary'}" onclick="event.stopPropagation(); selectBaseCampStay('${s.id}', true, true);">
@@ -4869,7 +4874,7 @@ function openWizardStayDetail(stayId) {
         <i class="bi bi-google me-1 text-danger"></i>Google Maps Ratings &amp; Info ↗
       </a>
       <button type="button" class="btn btn-sm rounded-pill extra-small fw-semibold" style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;"
-              onclick="window.focusAttractionOnMap('${stay.lat || stay.latitude}', '${stay.lon || stay.longitude}', '${(stay.name||'').replace(/'/g, "\\'")}')">
+              onclick="window.focusAttractionOnMap('${stay.lat || stay.latitude}', '${stay.lon || stay.longitude}', '${(stay.name || '').replace(/'/g, "\\'")}')">
         <i class="bi bi-map-fill me-1"></i>View on Map
       </button>
     </div>
@@ -5007,7 +5012,7 @@ function sortTransitList(sortMode) {
 async function fetchInterCityTransit(forcedMode, forcedClass) {
   syncStage2RouteLabels();
   const mode = forcedMode || State.transitMode || 'train';
-  const cls  = forcedClass || State.transitClass || null;
+  const cls = forcedClass || State.transitClass || null;
   State.transitMode = mode;
   if (!State.activeTransitTab) State.activeTransitTab = mode;
   if (cls) State.transitClass = cls;
@@ -5076,19 +5081,19 @@ function updateTransitUI(data) {
 
   // Update tab starting price badges
   const trainMin = opts.train?.min_fare_per_seat || opts.train?.fare_per_traveler || 240;
-  const busMin   = opts.bus?.min_fare_per_seat || opts.bus?.fare_per_traveler || 390;
+  const busMin = opts.bus?.min_fare_per_seat || opts.bus?.fare_per_traveler || 390;
   const carTotal = opts.car?.total_cost || 2406;
-  const flMin    = opts.flight?.min_fare_per_seat || opts.flight?.fare_per_traveler || 4200;
+  const flMin = opts.flight?.min_fare_per_seat || opts.flight?.fare_per_traveler || 4200;
 
   const bTrain = document.getElementById('badge_train_fare');
-  const bBus   = document.getElementById('badge_bus_fare');
-  const bCar   = document.getElementById('badge_car_fare');
-  const bFl    = document.getElementById('badge_flight_fare');
+  const bBus = document.getElementById('badge_bus_fare');
+  const bCar = document.getElementById('badge_car_fare');
+  const bFl = document.getElementById('badge_flight_fare');
 
   if (bTrain) bTrain.textContent = `from ₹${trainMin.toLocaleString('en-IN')}`;
-  if (bBus)   bBus.textContent   = `from ₹${busMin.toLocaleString('en-IN')}`;
-  if (bCar)   bCar.textContent   = `₹${carTotal.toLocaleString('en-IN')} total`;
-  if (bFl)    bFl.textContent    = `from ₹${flMin.toLocaleString('en-IN')}`;
+  if (bBus) bBus.textContent = `from ₹${busMin.toLocaleString('en-IN')}`;
+  if (bCar) bCar.textContent = `₹${carTotal.toLocaleString('en-IN')} total`;
+  if (bFl) bFl.textContent = `from ₹${flMin.toLocaleString('en-IN')}`;
 
   // Smart group break-even tip
   const groupTip = document.getElementById('transitGroupTip');
@@ -5319,16 +5324,16 @@ function renderActiveTransitOptions() {
                   <span class="extra-small text-muted me-1 fw-bold">Select Class:</span>
                   <div class="d2d-class-selector-wrap">
                     ${trainClasses.map(c => {
-                      const classFare = (c.fare + 115 + 20) * roundMultiplier;
-                      const isActive = c.code === activeClassObj.code;
-                      return `
+          const classFare = (c.fare + 115 + 20) * roundMultiplier;
+          const isActive = c.code === activeClassObj.code;
+          return `
                         <button type="button" class="d2d-class-pill ${isActive ? 'active' : ''}" data-class-code="${c.code}" onclick="selectCardClass('card_multimodal_train', '${c.code}', ${classFare}, '${c.status}', event)">
                           <span>${c.code}</span>
                           <span class="pill-fare">₹${classFare}</span>
                           <span class="pill-status status-${c.tag}">${c.status}</span>
                         </button>
                       `;
-                    }).join('')}
+        }).join('')}
                   </div>
                 </div>
                 <span class="last-mile-badge"><i class="bi bi-geo-alt-fill me-1"></i>Last-Mile: ~24 km to ${stayName} (~35m shuttle)</span>
@@ -5440,16 +5445,16 @@ function renderActiveTransitOptions() {
                 <span class="extra-small text-muted me-1 fw-bold">Select Class:</span>
                 <div class="d2d-class-selector-wrap">
                   ${trainClasses.map(c => {
-                    const classFare = c.fare * roundMultiplier;
-                    const isActive = c.code === activeClassObj.code;
-                    return `
+        const classFare = c.fare * roundMultiplier;
+        const isActive = c.code === activeClassObj.code;
+        return `
                       <button type="button" class="d2d-class-pill ${isActive ? 'active' : ''}" data-class-code="${c.code}" onclick="selectCardClass('${cardId}', '${c.code}', ${classFare}, '${c.status}', event)">
                         <span>${c.code}</span>
                         <span class="pill-fare">₹${classFare}</span>
                         <span class="pill-status status-${c.tag}">${c.status}</span>
                       </button>
                     `;
-                  }).join('')}
+      }).join('')}
                 </div>
               </div>
               <span class="last-mile-badge"><i class="bi bi-geo-alt-fill me-1"></i>Last-Mile: ~38 km to ${stayName} (~55m cab)</span>
@@ -5542,16 +5547,16 @@ function renderActiveTransitOptions() {
                 <span class="extra-small text-muted me-1 fw-bold">Select Bus Type:</span>
                 <div class="d2d-class-selector-wrap">
                   ${busClasses.map(c => {
-                    const classFare = c.fare * roundMultiplier;
-                    const isActive = c.code === activeClassObj.code;
-                    return `
+        const classFare = c.fare * roundMultiplier;
+        const isActive = c.code === activeClassObj.code;
+        return `
                       <button type="button" class="d2d-class-pill ${isActive ? 'active' : ''}" data-class-code="${c.code}" onclick="selectCardClass('${cardId}', '${c.code}', ${classFare}, '${c.status}', event)">
                         <span>${c.code}</span>
                         <span class="pill-fare">₹${classFare}</span>
                         <span class="pill-status status-${c.tag}">${c.status}</span>
                       </button>
                     `;
-                  }).join('')}
+      }).join('')}
                 </div>
               </div>
               <span class="last-mile-badge"><i class="bi bi-geo-alt-fill me-1"></i>Last-Mile: ~9 km to ${stayName} (~18m auto)</span>
@@ -5723,16 +5728,16 @@ function renderActiveTransitOptions() {
                 <span class="extra-small text-muted me-1 fw-bold">Select Flight Class:</span>
                 <div class="d2d-class-selector-wrap">
                   ${flightClasses.map(c => {
-                    const classFare = c.fare * roundMultiplier;
-                    const isActive = c.code === activeClassObj.code;
-                    return `
+        const classFare = c.fare * roundMultiplier;
+        const isActive = c.code === activeClassObj.code;
+        return `
                       <button type="button" class="d2d-class-pill ${isActive ? 'active' : ''}" data-class-code="${c.code}" onclick="selectCardClass('${cardId}', '${c.code}', ${classFare}, '${c.status}', event)">
                         <span>${c.code}</span>
                         <span class="pill-fare">₹${classFare}</span>
                         <span class="pill-status status-${c.tag}">${c.status}</span>
                       </button>
                     `;
-                  }).join('')}
+      }).join('')}
                 </div>
               </div>
               <span class="last-mile-badge"><i class="bi bi-geo-alt-fill me-1"></i>Last-Mile: ~92 km to ${stayName} (~2h cab)</span>
@@ -5940,14 +5945,14 @@ function selectSpecificTransit(mode, title, singlePersonFare, arrivalTime, detai
 
   // Update selected banner in Step 1
   const bannerName = document.getElementById('transitActiveName');
-  const bannerSum  = document.getElementById('transitActiveSummary');
-  const costEl     = document.getElementById('transitCost');
-  const costPp     = document.getElementById('transitCostPerPerson');
+  const bannerSum = document.getElementById('transitActiveSummary');
+  const costEl = document.getElementById('transitCost');
+  const costPp = document.getElementById('transitCostPerPerson');
 
   if (bannerName) bannerName.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> ${title}`;
-  if (bannerSum)  bannerSum.textContent = `Reaches @ ${arrivalTime} directly at ${State.selectedStay?.name || State.dest}`;
-  if (costEl)     costEl.textContent = `₹${State.transitCostPerPerson.toLocaleString('en-IN')}`;
-  if (costPp)     costPp.textContent = `(1 seat / traveler)`;
+  if (bannerSum) bannerSum.textContent = `Reaches @ ${arrivalTime} directly at ${State.selectedStay?.name || State.dest}`;
+  if (costEl) costEl.textContent = `₹${State.transitCostPerPerson.toLocaleString('en-IN')}`;
+  if (costPp) costPp.textContent = `(1 seat / traveler)`;
 
   // Update Stage 2 Sidebar & Preview Card
   const tTrName = document.getElementById('tSummaryTransitName');
@@ -6145,16 +6150,16 @@ function showScheduleNoticeModal(warnings) {
 }
 
 /* ── Toast ───────────────────────────────────────────────────────── */
-function showToast(msg, type='info') {
-  const t=document.createElement('div');
-  t.className=`alert alert-${type==='warning'?'warning':type==='success'?'success':'info'} alert-toast position-fixed`;
-  t.style.cssText='top:80px;right:16px;z-index:9999;width:320px;font-size:.88rem;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.15)';
-  t.textContent=msg; document.body.appendChild(t);
-  setTimeout(()=>t.remove(),3500);
+function showToast(msg, type = 'info') {
+  const t = document.createElement('div');
+  t.className = `alert alert-${type === 'warning' ? 'warning' : type === 'success' ? 'success' : 'info'} alert-toast position-fixed`;
+  t.style.cssText = 'top:80px;right:16px;z-index:9999;width:320px;font-size:.88rem;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.15)';
+  t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
 }
 
 /* ── Scroll reveal ───────────────────────────────────────────────── */
 function initScrollReveal() {
-  const obs = new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);}}),{threshold:.1});
-  document.querySelectorAll('.scroll-reveal').forEach(el=>obs.observe(el));
+  const obs = new IntersectionObserver(entries => entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } }), { threshold: .1 });
+  document.querySelectorAll('.scroll-reveal').forEach(el => obs.observe(el));
 }
