@@ -4654,7 +4654,7 @@ function saveWizardToDashboard() {
 }
 /* ── Inter-City Transit Functions ────────────────────────────────── */
 /* ── Base Camp (Stay/Hotel) Functions ────────────────────────────── */
-async function fetchDestinationStays(dest) {
+async function fetchDestinationStays(dest, _retryCount = 0) {
   const container = document.getElementById('staysListContainer');
   if (!container || !dest) return;
 
@@ -4682,7 +4682,7 @@ async function fetchDestinationStays(dest) {
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  const timeoutId = setTimeout(() => controller.abort(), 45000);
   try {
     const res = await fetch(`/planner/api/stays/search?destination=${encodeURIComponent(dest)}&source=${encodeURIComponent(State.source || 'Bengaluru')}&travelers=${encodeURIComponent(State.travelers || 2)}`, {
       signal: controller.signal
@@ -4706,6 +4706,9 @@ async function fetchDestinationStays(dest) {
     clearTimeout(timeoutId);
     if (stayRunner && typeof stayRunner.destroy === 'function') {
       try { stayRunner.destroy(); } catch (_) {}
+    }
+    if (_retryCount < 1) {
+      return fetchDestinationStays(dest, _retryCount + 1);
     }
     console.warn('Failed to fetch destination stays:', e);
     container.innerHTML = `<div class="col-12 py-3 text-center text-danger small">Could not load stays right now. <button type="button" class="btn btn-sm btn-outline-primary ms-2" onclick="fetchDestinationStays('${dest.replace(/'/g, "\\'")}')">Retry Search</button></div>`;

@@ -545,28 +545,45 @@ def _query_agent_fallback_stays(destination: str, dest_lat: float, dest_lon: flo
     CSV hotel names or fabricated coordinates.
     """
     logger.info("[Stay Service] Discovering live verified stays via OpenStreetMap (Overpass / Photon / Nominatim)")
-    candidates = _query_geoapify_nearby_stays(dest_lat, dest_lon, destination, budget_per_night)
+    city_primary = destination.split(",")[0].strip() or destination
+    candidates = []
+    try:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            futs = [
+                pool.submit(_query_geoapify_nearby_stays, dest_lat, dest_lon, destination, budget_per_night),
+                pool.submit(_query_overpass_nearby_stays, dest_lat, dest_lon, destination, budget_per_night),
+                pool.submit(_query_photon_nearby_stays, dest_lat, dest_lon, city_primary, budget_per_night),
+            ]
+            for fut in as_completed(futs):
+                try:
+                    candidates.extend(fut.result() or [])
+                except Exception:
+                    pass
+    except Exception:
+        candidates = _query_geoapify_nearby_stays(dest_lat, dest_lon, destination, budget_per_night)
+        if len(candidates) < 6:
+            candidates.extend(_query_overpass_nearby_stays(dest_lat, dest_lon, destination, budget_per_night))
+
+    reverse_tokens = []
+    city_candidates = [city_primary]
+    if "," in destination:
+        alt_tok = destination.split(",")[-1].strip()
+        if alt_tok and alt_tok.lower() != city_primary.lower():
+            city_candidates.append(alt_tok)
+
     if len(candidates) < 6:
-        candidates.extend(_query_overpass_nearby_stays(dest_lat, dest_lon, destination, budget_per_night))
-
-    reverse_tokens = _reverse_geocode_city(dest_lat, dest_lon)
-    city_candidates = []
-    for c_tok in (
-        (reverse_tokens[0] if reverse_tokens else ""),
-        (destination.split(",")[-1].strip() if "," in destination else ""),
-        destination.split(",")[0].strip(),
-    ):
-        if c_tok and c_tok.lower() not in [x.lower() for x in city_candidates]:
-            city_candidates.append(c_tok)
-    city_query = city_candidates[0] if city_candidates else destination
-
-    for cq in city_candidates[:2]:
-        if len(candidates) >= 6:
-            break
-        candidates.extend(_query_photon_nearby_stays(dest_lat, dest_lon, cq, budget_per_night))
-
-    if len(candidates) < 6 and city_query:
-        candidates.extend(_query_nominatim_nearby_stays(dest_lat, dest_lon, city_query, budget_per_night))
+        reverse_tokens = _reverse_geocode_city(dest_lat, dest_lon)
+        for c_tok in (reverse_tokens[0] if reverse_tokens else "",):
+            if c_tok and c_tok.lower() not in [x.lower() for x in city_candidates]:
+                city_candidates.append(c_tok)
+        city_query = city_candidates[0] if city_candidates else destination
+        for cq in city_candidates[:2]:
+            if len(candidates) >= 6:
+                break
+            candidates.extend(_query_photon_nearby_stays(dest_lat, dest_lon, cq, budget_per_night))
+        if len(candidates) < 6 and city_query:
+            candidates.extend(_query_nominatim_nearby_stays(dest_lat, dest_lon, city_query, budget_per_night))
 
     # Database fallback: ONLY used when live OSM APIs error or return 0 results (never generate mock stays)
     if not candidates and HOTELS_CSV.exists():
