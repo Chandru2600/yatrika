@@ -4832,9 +4832,7 @@ function renderDestinationStays(stays) {
                 <button type="button" class="btn btn-sm py-1 px-2 rounded-pill d-inline-flex align-items-center gap-1" onclick="window.focusAttractionOnMap('${s.lat || s.latitude}', '${s.lon || s.longitude}', '${(s.name || '').replace(/'/g, "\\'")}'); event.stopPropagation();" title="View hotel on Map" style="font-size:0.75rem; background:#f0fdfa; color:#0f766e; border:1px solid #99f6e4; font-weight:600;">
                   <i class="bi bi-map-fill"></i><span>Map</span>
                 </button>
-                <button type="button" class="btn btn-sm stay-select-btn text-nowrap ${isSelected ? 'btn-success text-white' : 'btn-outline-primary'}" onclick="event.stopPropagation(); selectBaseCampStay('${s.id}', true, true);">
-                  ${isSelected ? '✓ Selected' : 'Select →'}
-                </button>
+                ${isSelected ? '<span class="badge bg-success text-white rounded-pill px-2 py-1 text-nowrap">✓ Selected</span>' : ''}
               </div>
             </div>
           </div>
