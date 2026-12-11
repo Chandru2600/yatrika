@@ -993,7 +993,8 @@ def _query_local_timetable_db(src_code: str, dst_code: str, src_hub: dict, dst_h
           AND s2.station_code IN ({dst_ph})
           AND s1.departure != ''
           AND s2.arrival != ''
-        LIMIT 20
+        ORDER BY s1.departure ASC
+        LIMIT 40
     """
     try:
         conn = sqlite3.connect(db_path)
@@ -1019,6 +1020,8 @@ def _query_local_timetable_db(src_code: str, dst_code: str, src_hub: dict, dst_h
         dep_m = _to_mins(dep)
         arr_m = _to_mins(arr)
         day_diff = max(0, int(d2 or 1) - int(d1 or 1))
+        if day_diff == 0 and arr_m < dep_m:
+            day_diff = 1
         total_mins = max(30, (day_diff * 1440) + arr_m - dep_m)
         dur_str = f"{total_mins // 60}h {total_mins % 60:02d}m"
         arr_disp = f"{arr[:5]}" + (f" (+{day_diff} day)" if day_diff > 0 else "")
@@ -1033,6 +1036,7 @@ def _query_local_timetable_db(src_code: str, dst_code: str, src_hub: dict, dst_h
             for c in cls_codes[:4]
         ]
         dep_hr = dep_m // 60
+        is_overnight = bool(day_diff > 0 and (dep_hr >= 17 or (arr_m // 60) <= 9))
         results.append({
             "train_number": t_num,
             "train_name": t_name,
@@ -1046,11 +1050,21 @@ def _query_local_timetable_db(src_code: str, dst_code: str, src_hub: dict, dst_h
             "classes_info": classes_info,
             "fare_per_seat": classes_info[0]["fare"] if classes_info else fare_fn("3A"),
             "is_direct": True,
-            "is_overnight": bool(day_diff > 0 or dep_hr >= 18 or dep_hr < 5),
+            "is_overnight": is_overnight,
         })
-        if len(results) >= 8:
+        if len(results) >= 16:
             break
-    return results
+    # Prefer distinct departure+arrival slots first so users see varied timings (not same-slot weekly alternates at top)
+    primary, alternates = [], []
+    seen_slots = set()
+    for item in results:
+        slot = (item["departure"], item["arrival"])
+        if slot not in seen_slots:
+            seen_slots.add(slot)
+            primary.append(item)
+        else:
+            alternates.append(item)
+    return (primary + alternates)[:8]
 
 
 def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: int = 1, train_class: str = "3A", travel_date: str = "") -> dict:
