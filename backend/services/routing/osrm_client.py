@@ -9,6 +9,7 @@ Interacts with the OSRM (Open Source Routing Machine) routing engine:
 
 import json
 import logging
+import time
 import requests
 from typing import List, Tuple, Dict, Any, Optional
 from backend.config import get_config
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 # In-memory session cache for repeated coordinates within the runtime
 _IN_MEMORY_CACHE: Dict[str, Dict[str, Any]] = {}
+_OSRM_COOLDOWN_UNTIL: float = 0.0
 
 
 def clear_osrm_memory_cache() -> None:
@@ -64,7 +66,7 @@ class OSRMClient:
     Client for Open Source Routing Machine (OSRM) HTTP API.
     """
 
-    def __init__(self, base_url: Optional[str] = None, timeout: float = 10.0):
+    def __init__(self, base_url: Optional[str] = None, timeout: float = 3.5):
         if base_url:
             self.base_url = base_url.rstrip("/")
         else:
@@ -168,6 +170,10 @@ class OSRMClient:
             _IN_MEMORY_CACHE[cache_key] = cached_db
             return cached_db
 
+        global _OSRM_COOLDOWN_UNTIL
+        if time.time() < _OSRM_COOLDOWN_UNTIL:
+            return None
+
         # 3. Call OSRM HTTP endpoint
         coords_path = ";".join(f"{lon},{lat}" for lon, lat in cleaned_pts)
         url = f"{self.base_url}/route/v1/{profile}/{coords_path}"
@@ -203,7 +209,8 @@ class OSRMClient:
             return parsed_result
 
         except Exception as e:
-            logger.warning(f"[OSRM] Request failed: {e}")
+            _OSRM_COOLDOWN_UNTIL = time.time() + 45.0
+            logger.warning(f"[OSRM] Request failed (45s cooldown): {e}")
             return None
 
     def _parse_osrm_route(self, route: Dict[str, Any], waypoints: List[Tuple[float, float]]) -> Optional[Dict[str, Any]]:
