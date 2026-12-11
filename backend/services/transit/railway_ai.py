@@ -1083,72 +1083,113 @@ def fetch_railway_ai_fares(source: str, dest: str, dist_km: float, travelers: in
     api_key = os.getenv("RAILWAY_AI_API_KEY") or os.getenv("RAPIDAPI_KEY") or RAILWAY_AI_API_KEY
     api_schedules = []
 
-    # 1. Live IRCTC RapidAPI Check (irctc1.p.rapidapi.com)
+    # 1. Live IRCTC RapidAPI Check + Live RailYatri Timetable Fallback (Pan-India)
+    def _parse_ry_trains(raw_trains, frm: str, to: str) -> list[dict]:
+        parsed = []
+        for t in raw_trains[:8]:
+            t_num = str(t.get("train_number") or t.get("trainNo") or "").strip()
+            t_name = str(t.get("train_name") or t.get("trainName") or "Express Train").strip()
+            if not t_num:
+                continue
+            dep = str(t.get("from_std") or t.get("departureTime") or "06:30")[:5]
+            arr = str(t.get("to_sta") or t.get("arrivalTime") or "12:00")[:5]
+            dur_raw = str(t.get("duration") or "5:00")
+            if ":" in dur_raw and "h" not in dur_raw:
+                dh, dm = dur_raw.split(":")[:2]
+                dur_str = f"{int(dh)}h {int(dm):02d}m"
+            else:
+                dur_str = dur_raw
+            raw_cls = t.get("class_type") or ["SL", "3A", "2A"]
+            cls_codes = [
+                (c.get("coach_type") if isinstance(c, dict) else str(c))
+                for c in raw_cls
+            ]
+            cls_codes = [c for c in cls_codes if c] or ["SL", "3A", "2A"]
+            try:
+                d_diff = max(0, int(t.get("to_day", 0)) - int(t.get("from_day", 0)))
+            except Exception:
+                d_diff = 0
+            try:
+                dep_h = int(dep.split(":")[0])
+                arr_h = int(arr.split(":")[0])
+            except Exception:
+                dep_h, arr_h = 12, 12
+            if d_diff == 0 and arr_h < dep_h:
+                d_diff = 1
+            arr_disp = f"{arr}" + (f" (+{d_diff} day)" if d_diff > 0 else "")
+            is_night = bool(d_diff > 0 and (dep_h >= 17 or arr_h <= 9))
+            parsed.append({
+                "train_number": t_num,
+                "train_name": t_name,
+                "train_type": str(t.get("train_type") or "IRCTC Live Verified"),
+                "departure": dep,
+                "arrival": arr_disp,
+                "duration": dur_str,
+                "runs_on": ", ".join(t.get("run_days", [])) if isinstance(t.get("run_days"), list) else "Verified on IRCTC",
+                "origin_station": f"{t.get('from_station_name', src_hub['nearest_station_name'])} ({t.get('from') or frm})",
+                "dest_station": f"{t.get('to_station_name', dst_hub['nearest_station_name'])} ({t.get('to') or to})",
+                "classes_info": [{"code": c, "name": c, "fare": None, "status": "Live IRCTC"} for c in cls_codes[:5]],
+                "fare_per_seat": None,
+                "is_direct": True,
+                "is_overnight": is_night,
+            })
+        return parsed
+
     def _query_irctc(frm: str, to: str) -> tuple[list[dict], bool]:
         out_list = []
         api_ok = False
-        headers = {
-            "X-RapidAPI-Key": api_key,
-            "X-RapidAPI-Host": os.getenv("RAILWAY_RAPIDAPI_HOST", "irctc1.p.rapidapi.com"),
-        }
         from datetime import date, timedelta
-        url = os.getenv("RAILWAY_AI_URL", "https://irctc1.p.rapidapi.com/api/v3/trainBetweenStations")
         j_date = travel_date.strip() if (travel_date and len(travel_date.strip()) == 10) else (date.today() + timedelta(days=2)).isoformat()
-        resp = requests.get(url, headers=headers, params={"fromStationCode": frm, "toStationCode": to, "dateOfJourney": j_date}, timeout=5)
-        if resp.status_code == 200:
-            payload = resp.json()
-            msg_low = str(payload.get("message", "")).lower()
-            if payload.get("status") is not False and "exceeded" not in msg_low and "limit" not in msg_low:
-                api_ok = True
-            raw_trains = payload.get("data") or payload.get("trains") or []
-            for t in raw_trains[:5]:
-                t_num = str(t.get("train_number") or t.get("trainNo") or "").strip()
-                t_name = str(t.get("train_name") or t.get("trainName") or "Express Train").strip()
-                if not t_num:
-                    continue
-                dep = str(t.get("from_std") or t.get("departureTime") or "06:30")[:5]
-                arr = str(t.get("to_sta") or t.get("arrivalTime") or "12:00")[:5]
-                dur_raw = str(t.get("duration") or "5:00")
-                if ":" in dur_raw and "h" not in dur_raw:
-                    dh, dm = dur_raw.split(":")[:2]
-                    dur_str = f"{int(dh)}h {int(dm):02d}m"
-                else:
-                    dur_str = dur_raw
-                cls_codes = t.get("class_type") or ["SL", "3A", "2A"]
-                out_list.append({
-                    "train_number": t_num,
-                    "train_name": t_name,
-                    "train_type": str(t.get("train_type") or "IRCTC Live Verified"),
-                    "departure": dep,
-                    "arrival": arr,
-                    "duration": dur_str,
-                    "runs_on": ", ".join(t.get("run_days", [])) if isinstance(t.get("run_days"), list) else "Verified on IRCTC",
-                    "origin_station": f"{t.get('from_station_name', src_hub['nearest_station_name'])} ({frm})",
-                    "dest_station": f"{t.get('to_station_name', dst_hub['nearest_station_name'])} ({to})",
-                    "classes_info": [{"code": c, "name": c, "fare": None, "status": "Live IRCTC"} for c in cls_codes],
-                    "fare_per_seat": None,
-                    "is_direct": True,
-                })
+        if api_key:
+            try:
+                headers = {
+                    "X-RapidAPI-Key": api_key,
+                    "X-RapidAPI-Host": os.getenv("RAILWAY_RAPIDAPI_HOST", "irctc1.p.rapidapi.com"),
+                }
+                url = os.getenv("RAILWAY_AI_URL", "https://irctc1.p.rapidapi.com/api/v3/trainBetweenStations")
+                resp = requests.get(url, headers=headers, params={"fromStationCode": frm, "toStationCode": to, "dateOfJourney": j_date}, timeout=5)
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    msg_low = str(payload.get("message", "")).lower()
+                    if payload.get("status") is not False and "exceeded" not in msg_low and "limit" not in msg_low:
+                        api_ok = True
+                        raw_trains = payload.get("data") or payload.get("trains") or []
+                        out_list = _parse_ry_trains(raw_trains, frm, to)
+            except Exception:
+                pass
+        # Live no-quota fallback via RailYatri Pan-India timetable
+        if not out_list:
+            try:
+                ry_date = f"{j_date[8:10]}-{j_date[5:7]}-{j_date[0:4]}"
+                ry_url = f"https://trainticketapi.railyatri.in/api/trains-between-station-with-sa.json?from={frm}&to={to}&dateOfJourney={ry_date}"
+                ry_resp = requests.get(ry_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
+                if ry_resp.status_code == 200:
+                    ry_data = ry_resp.json()
+                    if ry_data.get("success") is True:
+                        api_ok = True
+                        raw_ry = ry_data.get("train_between_stations") or []
+                        out_list = _parse_ry_trains(raw_ry, frm, to)
+            except Exception:
+                pass
         return out_list, api_ok
 
     live_checked_empty = False
-    if api_key:
-        try:
-            api_schedules, api_ok = _query_irctc(src_code, dst_code)
-            if not api_schedules and api_ok and dst_code in ("CMGR", "MYS", "MYQ", "SML", "KLK"):
-                hub_code = "CDG" if dst_code in ("SML", "KLK") else "YPR"
-                if src_code != hub_code:
-                    hub_trains, hub_ok = _query_irctc(src_code, hub_code)
-                    if hub_trains:
-                        api_schedules = hub_trains
-                        api_schedules[0]["dest_station"] = f"{hub_code} Hub -> {dst_hub['nearest_station_name']}"
-                        api_schedules[0]["is_direct"] = False
-            if api_schedules:
-                api_used = True
-            elif api_ok:
-                live_checked_empty = True
-        except Exception:
-            pass
+    try:
+        api_schedules, api_ok = _query_irctc(src_code, dst_code)
+        if not api_schedules and api_ok and dst_code in ("CMGR", "MYS", "MYQ", "SML", "KLK"):
+            hub_code = "CDG" if dst_code in ("SML", "KLK") else "YPR"
+            if src_code != hub_code:
+                hub_trains, hub_ok = _query_irctc(src_code, hub_code)
+                if hub_trains:
+                    api_schedules = hub_trains
+                    api_schedules[0]["dest_station"] = f"{hub_code} Hub -> {dst_hub['nearest_station_name']}"
+                    api_schedules[0]["is_direct"] = False
+        if api_schedules:
+            api_used = True
+        elif api_ok:
+            live_checked_empty = True
+    except Exception:
+        pass
 
     # 2. Authentic IRCTC passenger fare computation formula
     def calc_irctc_app_fare(code):
