@@ -953,11 +953,13 @@ window.renderRoute = function(targetDay) {
   const dayNum = targetDay || State.activeRouteDay || 1;
 
   // Find matching route by explicit day/day_number, else by array index (dayNum - 1)
-  let route = dayRoutes.find(r => parseInt(r.day || r.day_number) === dayNum) || dayRoutes[dayNum - 1] || dayRoutes[0];
+  let route = dayRoutes.find(r => parseInt(r.day || r.day_number, 10) === dayNum) || dayRoutes[dayNum - 1] || null;
 
-  // If no pre-computed day_routes, synthesize from selectedAttractions
+  // If no pre-computed day_routes for this day, synthesize from that day's planned sights
   if (!route) {
-    const sel = State.selectedAttractions;
+    const sel = (State.dayPlanner && State.dayPlanner[dayNum] && State.dayPlanner[dayNum].length)
+      ? State.dayPlanner[dayNum]
+      : State.selectedAttractions;
     const distKm = sel.reduce((s,a) => s + (a.dist || 4.5), 0);
     const driveMin = Math.max(15, Math.round(distKm / 35 * 60));
     route = {
@@ -1113,8 +1115,59 @@ window.drawDayRouteOnMap = function(dayNum) {
   if (!map) return;
 
   const dayRoutes = State.dayRoutes || (ITINERARY_DATA.day_routes) || (ITINERARY_DATA.itinerary && ITINERARY_DATA.itinerary.day_routes) || [];
-  const targetDay = dayNum || State.activeRouteDay || 1;
-  const route = dayRoutes.find(r => parseInt(r.day || r.day_number) === targetDay) || dayRoutes[targetDay - 1] || dayRoutes[0];
+  const targetDay = parseInt(dayNum || State.activeRouteDay || 1, 10);
+  if (!map.isStyleLoaded || !map.isStyleLoaded()) {
+    map.once('load', () => window.drawDayRouteOnMap(targetDay));
+    return;
+  }
+
+  let route = dayRoutes.find(r => parseInt(r.day || r.day_number, 10) === targetDay) || dayRoutes[targetDay - 1] || null;
+
+  // If no precomputed route for this specific day, synthesize legs & geometry from that day's scheduled sights
+  if (!route) {
+    const daySights = (State.dayPlanner && State.dayPlanner[targetDay]) ? State.dayPlanner[targetDay] : [];
+    const baseStay = ITINERARY_DATA.base_camp_stay || (ITINERARY_DATA.itinerary && ITINERARY_DATA.itinerary.base_camp_stay) || {};
+    const baseLat = Number(baseStay.lat || baseStay.latitude || (dayRoutes[0]?.legs?.[0]?.from_coords?.[0]) || 0);
+    const baseLon = Number(baseStay.lon || baseStay.longitude || (dayRoutes[0]?.legs?.[0]?.from_coords?.[1]) || 0);
+    const baseName = baseStay.name || dayRoutes[0]?.legs?.[0]?.from_name || 'Base Camp';
+
+    const validSights = daySights.filter(s => Number(s.lat || s.latitude) && Number(s.lon || s.longitude));
+    if (baseLat && baseLon && validSights.length) {
+      const coords = [[baseLon, baseLat]];
+      const synthLegs = [];
+      let prevLat = baseLat, prevLon = baseLon, prevName = baseName;
+      validSights.forEach(s => {
+        const sLat = Number(s.lat || s.latitude);
+        const sLon = Number(s.lon || s.longitude);
+        coords.push([sLon, sLat]);
+        synthLegs.push({
+          from_name: prevName,
+          to_name: s.name,
+          from_coords: [prevLat, prevLon],
+          to_coords: [sLat, sLon],
+          distance_km: s.dist || 5,
+          duration_str: '15m',
+          summary: s.category || 'Sightseeing Stop'
+        });
+        prevLat = sLat; prevLon = sLon; prevName = s.name;
+      });
+      coords.push([baseLon, baseLat]);
+      synthLegs.push({
+        from_name: prevName,
+        to_name: baseName,
+        from_coords: [prevLat, prevLon],
+        to_coords: [baseLon, baseLat],
+        distance_km: 5,
+        duration_str: '15m',
+        summary: 'Return to Base Camp'
+      });
+      route = {
+        day: targetDay,
+        geometry: { type: 'LineString', coordinates: coords },
+        legs: synthLegs
+      };
+    }
+  }
 
   // Remove existing numbered markers
   if (State.routeMarkers) {
@@ -1308,6 +1361,7 @@ window.renderMap = function() {
       setTimeout(() => {
         if (State.mapInstance) {
           State.mapInstance.resize();
+          window.drawDayRouteOnMap(State.activeRouteDay || 1);
         }
       }, 100);
     });
