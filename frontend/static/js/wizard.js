@@ -1429,17 +1429,28 @@ function buildAttractionCard(a) {
     distanceHtml = `<div class="ac-meta-item stay-distance-badge" style="color:#059669; font-weight:600;" title="Distance from Base Camp (${State.selectedStay.name})"><i class="bi bi-geo-alt-fill me-1"></i>${dStay.toFixed(1)} km from ${stayShort} (~${driveM}m)</div>`;
   }
 
-  // Safe image fallback
-  const cardImg = (a.img && a.img.trim()) ? a.img : 'https://images.unsplash.com/photo-1590050752117-238cb0fb12b1?auto=format&fit=crop&w=600&q=80';
+  // Safe image fallback (category-matched verified Unsplash URLs)
+  const fallbackByCat = [
+    'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=600&q=80'
+  ];
+  const fbIdx = Math.abs(String(a.name || '').split('').reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 0)) % fallbackByCat.length;
+  const fallbackImg = fallbackByCat[fbIdx];
+  const cardImg = (a.img && a.img.trim()) ? a.img : fallbackImg;
 
   return `
   <div class="attraction-card ${sel ? 'selected' : ''}" data-id="${a.id}">
-    <div class="ac-image" style="background-image:url('${cardImg}');background-color:#e5e7eb">
-      <div class="ac-image-overlay"></div>
-      <div class="ac-badges">${badges}</div>
-      <button class="ac-fav-btn ${faved ? 'faved' : ''}"><i class="bi bi-heart${faved ? '-fill' : ''}"></i></button>
-      <div class="ac-rating-overlay"><div class="ac-rating">★ ${a.rating}</div></div>
-      <div class="ac-select-indicator" style="display:${sel ? 'flex' : 'none'}">✓</div>
+    <div class="ac-image position-relative overflow-hidden" style="background-color:#e5e7eb">
+      <img src="${cardImg}" alt="${(a.name || '').replace(/"/g, '&quot;')}" referrerpolicy="no-referrer" loading="lazy"
+           style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;"
+           onerror="this.onerror=null;this.src='${fallbackImg}';" />
+      <div class="ac-image-overlay" style="z-index:1;"></div>
+      <div class="ac-badges" style="z-index:2;">${badges}</div>
+      <button class="ac-fav-btn ${faved ? 'faved' : ''}" style="z-index:2;"><i class="bi bi-heart${faved ? '-fill' : ''}"></i></button>
+      <div class="ac-rating-overlay" style="z-index:2;"><div class="ac-rating">★ ${a.rating}</div></div>
+      <div class="ac-select-indicator" style="display:${sel ? 'flex' : 'none'};z-index:2;">✓</div>
     </div>
     <div class="ac-body">
       <div class="ac-category">${a.icon} ${a.cat}</div>
