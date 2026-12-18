@@ -8,9 +8,11 @@ app_port: 7860
 pinned: false
 ---
 
-# Travel Planner Agent
+# Yatrika — The Traveler
 
-**Autonomous AI-Powered Travel & Transit Planning System**
+**Stay-first AI travel planner for India**
+
+Live app: https://yatrika-wfvo.onrender.com
 
 [![Flask](https://img.shields.io/badge/Flask-3.0.3-000000?logo=flask)](https://flask.palletsprojects.com)
 [![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap)](https://getbootstrap.com)
@@ -22,7 +24,19 @@ pinned: false
 
 ## 📌 Project Overview
 
-The **Travel Planner Agent** is a full-stack web application that uses a custom **Autonomous Inter-City Transit Agent Engine** to generate complete, personalized travel itineraries. Users enter their destination, dates, budget, and preferences — and the AI Agent produces a comprehensive travel plan including day-wise schedules, hotel recommendations, budget breakdowns, weather forecasts, interactive maps, and a downloadable PDF report.
+**Yatrika** is a full-stack web application built on a **stay-first architecture**: the base-camp stay is anchored first, and the day-wise itinerary, transit and budget are built around where you sleep — less backtracking, more actual trip.
+
+Yatrika has three parts, because not every trip is the same:
+
+- ⚡ **Express Auto-Pilot** — fast plan with minimal inputs, ready in about 30 seconds.
+- 🎨 **Custom Step Studio** — you control every step: destination, days, travellers, budget, stay and places, building the itinerary step by step.
+- 🏨 **Stay Manager** — for business and temporary-days travel, like office work or a hospital visit, when you only need to manage your stay. No itinerary, no places — it only manages the stay.
+
+The generated trip includes a day-wise itinerary dossier with timings, an interactive map, a local food guide, a budget breakdown, booking links, PDF download and WhatsApp sharing. Generated trips are saved in the dashboard.
+
+![Yatrika homepage — stay-first travel planner](docs/images/yatrika-home.svg)
+
+*Yatrika homepage: enter any destination in India and plan stay-first.*
 
 ---
 
@@ -33,20 +47,20 @@ The **Travel Planner Agent** is a full-stack web application that uses a custom 
 | 🤖 **AI Itinerary** | Travel Planner Agent generates day-wise plans with morning/afternoon/evening slots |
 | ⚡ **6-Field Rapid Wizard** | Simplified planner with 6 essential fields max (Destination, Start Date, Days, Travelers, Budget, Style) and collapsible Advanced Options; users reach plans in &lt;60s |
 | 📋 **Practical-First Layout** | Reordered day view putting timings, costs, addresses, and booking buttons at the top, with cultural narrative, local etiquette, and dialect phrases below |
-| 🔄 **Live Recalculation** | In-place drag-and-drop itinerary editing and day changes recalculate budget, entry fees, daily averages, timings, and map markers live without re-running wizard |
-| 🧹 **Polished Traveler-Facing UI** | Scrubbed all internal engineering jargon ("Agent 1..4", "pipeline", "orienteering", "Granite", "ML regressor") from user-facing surfaces in favor of intuitive, natural travel language |
+| 🔄 **Budget Recalculation** | Editing the itinerary or changing days recalculates budget, entry fees, daily averages, timings, and map markers without re-running the wizard |
+| 🧹 **Polished Traveler-Facing UI** | User-facing surfaces use intuitive, natural travel language instead of internal engineering jargon |
 | ⚡ **Actionable Booking Links** | Instant zero-key deep links to MakeMyTrip, Goibibo, Booking.com, IRCTC, ConfirmTkt, and RedBus prefilled with destination, dates, and traveler counts |
-| 🌤 **Weather Module** | Real-time & 7-day forecast via OpenWeatherMap + Open-Meteo zero-key travel date forecast with dynamic rain/extreme heat badges and indoor/outdoor swap suggestions |
+| 🌤 **Weather Module** | 7-day forecast via OpenWeatherMap + Open-Meteo zero-key travel date forecast with dynamic rain/extreme heat badges and indoor/outdoor swap suggestions |
 | 🛣 **Turn-by-Turn Road Routing** | Google-Maps-style real road polylines via Open Source Routing Machine (OSRM demo server / configurable `OSRM_BASE_URL`). Interactive MapLibre line rendering, numbered visit markers (🏠 Base Camp, ①, ②, ③, 🏁), expandable turn-by-turn navigation steps per leg, day road summary badge, and zero-crash Haversine fallback |
-| 🏨 **Universal Stay Manager** | Dedicated accommodation discovery workspace (`/stay-manager`) accessible beside Launchpad. Dual-engine intelligence: IBM Granite AI detection with strict Agent 4 (Accommodations & Safety) fallback, guaranteed zero duplicate stays, accurate Agoda/Booking.com market pricing, lean non-redundant cards, and click-to-map OSRM road polyline navigation |
-| 🖼 **Exact Landmark Images** | Coordinate-bound Wikimedia Commons geosearch (< 1000m) and verified Indian landmark photo registry across Step Studio, Custom Studio, and trip cards, replacing generic placeholder photos with authentic landmark photography |
+| 🏨 **Stay Manager** | For business and temporary-days travel — office work, a hospital visit — when you only need to manage your stay. No itinerary, no places; search, compare and select stays, with transport and summary (`/stay-manager`) |
+| 🖼 **Exact Landmark Images** | Coordinate-bound Wikimedia Commons geosearch (< 1000m) and an Indian landmark photo registry across Step Studio, Custom Studio, and trip cards, replacing generic placeholder photos with authentic landmark photography |
 | 🗺 **Interactive Map** | MapLibre + OpenStreetMap showing attractions, hotels, hospitals |
 | 💰 **Budget Planner** | Auto-breakdown across accommodation, food, transport, tickets |
 | 🏨 **Hotel Finder** | Budget, mid-range & luxury hotel picks |
 | 🚌 **Inter-City Transit** | Railway AI, Flight API, KSRTC Bus, and Car/Bike multi-criteria optimization |
 | 🎒 **Packing Assistant** | Destination-specific checklist |
 | 🍜 **Local Food Guide** | Data-driven regional culinary discovery via `data/food_guide.csv`: famous must-try dishes and 1–2 curated meal stops along each day's route with multi-tier city/state fallback |
-| 🚨 **Emergency Safety Strip** | Persistent 24x7 safety strip on trip view: nearest hospital (curated & verified emergency centers per circuit), National Emergency 112, Ambulance 108, and live GPS location sharing hint (100% offline resilient) |
+| 🚨 **Emergency Safety Strip** | Persistent 24x7 safety strip on trip view: nearest hospital (curated emergency centers per circuit), National Emergency 112, Ambulance 108, and a GPS location sharing hint (100% offline resilient) |
 | 💬 **WhatsApp Share** | Compact trip summary formatted in WhatsApp markdown (*bold*, line breaks) with day highlights, timings, budget, and booking links; 1-click wa.me share with intelligent mobile length truncation |
 | 📄 **PDF Export** | Full itinerary export as professional PDF |
 | 💳 **Expense Tracker** | Manual expense logging with chart visualization |
@@ -71,9 +85,9 @@ The **Travel Planner Agent** is a full-stack web application that uses a custom 
 - ReportLab — PDF generation
 
 **AI Agent Core**
-- Travel Planner Autonomous Agent Engine
-- Multi-Criteria Decision Optimization Core
-- Real-Time Location Hub Resolver
+- IBM watsonx.ai Granite narrative layer — a core component of Yatrika
+- Stay-first planning pipeline (base-camp stay anchored first)
+- Multi-criteria decision optimization for stays, transit and budget
 
 **External APIs**
 - OpenWeatherMap API — weather data
@@ -239,7 +253,7 @@ Yatrika includes a Google-Maps-style routing engine that calculates true driving
 - **Zero-Key Default:** Out of the box, calls the public Open Source Routing Machine demo server (`https://router.project-osrm.org`) with `overview=full` and `steps=true`. No API key required.
 - **Configurable `OSRM_BASE_URL`:** Point to any self-hosted or local OSRM backend via `.env` (e.g., `OSRM_BASE_URL=http://localhost:5000`).
 - **2-Tier Caching:** Frequently repeated waypoint pairs (Base Camp Stay ↔ Attractions ↔ Railway/Bus stations) are cached in an in-memory dictionary and persisted into the SQLite `osrm_cache` table. Subsequent queries resolve with 0 network calls.
-- **Agent 2 Scheduler Feedback:** Real driving durations are fed directly back into the itinerary schedule. Time slot windows (`09:00 AM - 11:30 AM`, etc.) automatically reflect actual highway and mountain transit times rather than straight-line guesses.
+- **Scheduler Feedback:** Driving durations are fed directly back into the itinerary schedule. Time slot windows (`09:00 AM - 11:30 AM`, etc.) automatically reflect actual highway and mountain transit times rather than straight-line guesses.
 - **Zero-Crash Resilience:** Enforces a strict 10-second timeout with global exception handling. If the OSRM server is unreachable, slow, or offline, the system seamlessly falls back to the calibrated Indian Road Haversine model (1.3× circuity factor, 35 km/h driving speed) so trip planning never fails.
 - **Interactive UI:** Renders colored route polylines on MapLibre GL, numbered markers in visit sequence (`🏠 Base Camp`, `①`, `②`, `③`, `🏁 Return`), expandable turn-by-turn navigation cards, and day circuit badges (`🛣 Total: X km • Y hrs driving`).
 
@@ -397,7 +411,7 @@ All prompts request **structured JSON output** for reliable parsing.
 ---
 
 ## 👨‍💻 Author
-AI Travel Planner Agent using IBM Granite and IBM Cloud Lite
+Yatrika — stay-first AI travel planner, with the IBM watsonx.ai Granite narrative layer as a core component.
 
 ---
 
